@@ -82,7 +82,7 @@
     "@babel/core": "8.1.4",
     "@base-ui/react": "1.9.0",
     "@changesets/changelog-github": "1.0.1",
-    "@changesets/cli": "3.0.3",
+    "@changesets/cli": "3.1.0",
     "@changesets/config": "4.0.1",
     "@effect/platform-node": "4.1.7",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f",
