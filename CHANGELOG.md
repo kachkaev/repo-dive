@@ -1,5 +1,12 @@
 # repo-dive
 
+## 0.21.1
+
+### Patch Changes
+
+- [#414](https://github.com/kachkaev/repo-dive/pull/414) [`e03549b`](https://github.com/kachkaev/repo-dive/commit/e03549bc53760609b684b1a31c7adfdaa9e96972) - Update Effect UI in the experimental `--ui effect` dashboard to its latest snapshot.
+  Its tooltips now stay open while the pointer crosses to the card, a touch tap no longer counts as hover, and Escape closes a range select from its trigger.
+
 ## 0.21.0
 
 ### Minor Changes
