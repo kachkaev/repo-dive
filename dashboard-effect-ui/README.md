@@ -133,7 +133,7 @@ export const DivergingBars = Html.component({
 
 - **Props** are what the section passes in; **Model** is what only the chart knows (its width, the hovered point, hidden legend entries).
   Mirror the React `useState` calls in the Model, and the React props in the props Schema.
-- **Messages** are facts in the past tense, named the way `@effect/ui` names them (`MovedPointer`, `ToggledLegendItem`, `ChangedWidth`), never instructions (`SetHover`); see "Naming" in `@effect/ui`'s `AGENTS.md`.
+- **Messages** are facts in the past tense, named the way `@effect/ui` names them (`MovedPointer`, `ClickedLegendItem`, `ChangedWidth`), never instructions (`SetHover`); see "Naming" in `@effect/ui`'s `AGENTS.md`.
 - Derive everything else in `view` from props and Model, as the React component derives it on every render.
   Effect UI has no `useMemo`: wrap expensive, rarely changing subtrees (the marks of a dense series, a "View data" table) in `h.lazy(fn, firstArg, ...args)`, which rebuilds only when an argument changes by `===`.
   Keep hover-dependent drawing (crosshair, hover card) outside those lazy subtrees.

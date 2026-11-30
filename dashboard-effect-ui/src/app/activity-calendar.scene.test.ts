@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
-import { expect, it } from "@effect/vitest";
+import { it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { CommitCalendar } from "./activity-calendar.ts";
@@ -22,33 +22,29 @@ const props = {
 const tooltip = Locator.attr("data-slot", "tooltip-content");
 const caption = Locator.attr("class", cn("tabular-nums"));
 
-/** The hover target of one day: the transparent cell drawn over its stack. */
-const dayTarget = (
-  s: { all: (locator: Locator.Locator) => readonly Locator.Node[] },
-  isoDate: string,
-) => {
-  const id = s
-    .all(Locator.attr("fill", "transparent"))
-    .map((node) => node.attrs?.["id"])
-    .find((candidate) => candidate?.endsWith(isoDate));
-  expect(id).toBeDefined();
-  return Locator.attr("id", id ?? "");
-};
+/** The hover target of one day: the transparent cell, whose id ends with its date. */
+const dayTarget = (isoDate: string): Locator.Locator =>
+  Locator.and(
+    Locator.attr("fill", "transparent"),
+    Locator.attr("id", new RegExp(`-${isoDate}$`)),
+  );
 
 it.effect("describes the hovered day in a tooltip", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(CommitCalendar, props);
     s.expect(tooltip)
       .toBeAbsent()
-      .fire(dayTarget(s, "2026-01-05"), "pointerenter", { x: 0, y: 0 })
+      .fire(dayTarget("2026-01-05"), "pointerenter", { x: 0, y: 0 })
       .expect(tooltip)
       .toHaveText(
         "2026-01-05 · WednesdayMonday2 commits — 1 human (1 AI-assisted) · 1 bot",
       )
-      .fire(dayTarget(s, "2026-02-20"), "pointerenter", { x: 0, y: 0 })
+      // A repeat render on a hovered day rebuilds none of the lazy strips.
+      .expectLazyReused()
+      .fire(dayTarget("2026-02-20"), "pointerenter", { x: 0, y: 0 })
       .expect(tooltip)
       .toHaveText("2026-02-20 · WednesdayFridayAfter this report was generated")
-      .fire(dayTarget(s, "2026-01-01"), "pointerenter", { x: 0, y: 0 })
+      .fire(dayTarget("2026-01-01"), "pointerenter", { x: 0, y: 0 })
       .expect(tooltip)
       .toHaveText("2026-01-01 · WednesdayThursdayBefore the first commit")
       .expect(tooltip)

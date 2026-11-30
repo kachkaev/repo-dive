@@ -141,19 +141,20 @@ export const TimeSeriesChartMessage = UiSchema.TaggedEnum({
   /** The pointer moved over the hover rect, `x` px from its left edge. */
   MovedPointer: { x: Schema.Number },
   LeftPlot: {},
-  /** A click on a legend item, which hides or shows its series. */
-  ToggledLegendItem: { label: Schema.String },
-  /** An alt/option click on a legend item, which isolates its series. */
-  AltToggledLegendItem: { label: Schema.String },
+  /**
+   * A click on a legend item, which hides or shows its series, or with
+   * alt/option held, isolates it.
+   */
+  ClickedLegendItem: { label: Schema.String, alt: Schema.Boolean },
 });
 
-/** A legend click and an alt/option click, as this chart's messages. */
+/** A legend click, as this chart's message. */
 const legendToggleMessages: Omit<
   LegendToggles<typeof TimeSeriesChartMessage.Type>,
   "hiddenLabels"
 > = {
-  onToggle: (label) => TimeSeriesChartMessage.ToggledLegendItem({ label }),
-  onSolo: (label) => TimeSeriesChartMessage.AltToggledLegendItem({ label }),
+  onClick: (label, alt) =>
+    TimeSeriesChartMessage.ClickedLegendItem({ label, alt }),
 };
 
 const noHatch: Readonly<Record<string, string>> = {};
@@ -366,9 +367,10 @@ export const TimeSeriesChart = Html.component({
     hiddenLabels: Schema.Array(Schema.String),
   }),
   message: TimeSeriesChartMessage,
-  // What only the pointer, the layout and the viewer's legend clicks knew;
-  // after a reload the chart starts afresh, hidden labels included, as the
-  // React one forgets them too.
+  // What only the pointer, the layout and the viewer's legend clicks knew.
+  // Only a Router saves history, and the app has none; should it gain one,
+  // the chart still starts afresh, hidden labels included, as the React one
+  // forgets them too.
   restore: false,
 }).make({
   init: () => ({ width: 0, hoverMs: undefined, hiddenLabels: [] }),
@@ -383,13 +385,13 @@ export const TimeSeriesChart = Html.component({
         hoverMs: hoverMsAt(geometryOf($.props, $.model.width).layout, x),
       }),
     LeftPlot: ($) => $.evolve({ hoverMs: undefined }),
-    ToggledLegendItem: ($, { label }) =>
-      $.evolve({ hiddenLabels: (labels) => toggledLabels(labels, label) }),
-    // Judged against the state the click lands on.
-    AltToggledLegendItem: ($, { label }) =>
+    // An alt click is judged against the state it lands on.
+    ClickedLegendItem: ($, { label, alt }) =>
       $.evolve({
         hiddenLabels: (labels) =>
-          soloedLabels(labels, label, resolvedLegendItemsOf($.props)),
+          alt
+            ? soloedLabels(labels, label, resolvedLegendItemsOf($.props))
+            : toggledLabels(labels, label),
       }),
   },
   view: (h, model) => {

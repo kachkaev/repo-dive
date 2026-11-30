@@ -10,7 +10,7 @@ import { cn } from "./cn.ts";
 
 export type SegmentedControlOption<Value extends string, M> = {
   value: Value;
-  label: string | View.Children<M, never>;
+  label: View.Input<M>;
   /** Tooltip; on a disabled option, say why it is unavailable. */
   title?: string | undefined;
   disabled?: boolean | undefined;

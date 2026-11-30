@@ -146,7 +146,8 @@ export const Tooltip = Html.component({
   message: TooltipMessage,
   events: TooltipEvents,
   slots: ["trigger", "content"],
-  // What only the pointer knew; after a reload the card starts closed.
+  // What only the pointer knew: should the app gain a Router, which saves
+  // history, a restored card still starts closed.
   restore: false,
 }).make({
   init: () => ({ open: false }),

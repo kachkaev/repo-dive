@@ -31,12 +31,12 @@ it.effect(
         maxContributorsInCharts: 8,
       });
       expect(s.model.revealed).toBe(0);
-      // Nothing runs in a story, so the Subscription is asserted by key.
-      expect(s.subscriptions).toStrictEqual(["frameTicks"]);
 
+      // Nothing runs in a story: each tick is delivered as the frameTicks
+      // Subscription would, which fails once it is no longer active.
       const sectionCount = reportSectionsOf(data, 8).length;
       for (let tick = 1; tick <= sectionCount; tick += 1) {
-        s.send(ReportSectionsMessage.TickedFrame());
+        s.subscription("frameTicks", ReportSectionsMessage.TickedFrame());
         expect(s.model.revealed).toBe(tick);
       }
       expect(s.subscriptions).toStrictEqual([]);

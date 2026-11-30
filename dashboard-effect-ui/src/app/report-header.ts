@@ -154,7 +154,7 @@ const AnnotatedDate = <M>(
   options: {
     readonly key: string;
     readonly isoDate: string;
-    readonly tooltip: View.Children<M, never>;
+    readonly tooltip: View.Input<M>;
     readonly href?: string | undefined;
   },
 ) =>

@@ -33,7 +33,8 @@ it.effect("draws a pair of bars per contributor, next to the table", () =>
       .expect(Locator.attr("title", "2 commits authored"))
       .toExist()
       .expect(Locator.text("All 3 listed contributors"))
-      .toExist();
+      .toExist()
+      .expectLazyReused();
   }),
 );
 

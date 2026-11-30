@@ -46,6 +46,8 @@ it.effect("shows the hovered month's card and crosshair", () =>
       .toExist()
       .expect(card)
       .toHaveText("Jan 2026added+900added · AI-assisted+300deleted−40")
+      // A repeat render under the pointer rebuilds none of the lazy bars.
+      .expectLazyReused()
       // The card lists every row, zeros unsigned, as the month changes.
       .mounted(TrackPointer, { x: 460, y: 50 })
       .expect(card)
