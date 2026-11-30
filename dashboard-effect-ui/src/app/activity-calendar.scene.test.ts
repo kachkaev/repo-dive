@@ -40,24 +40,28 @@ it.effect("describes the hovered day in a tooltip", () =>
     const s = yield* HtmlScene.make(CommitCalendar, props);
     s.expect(tooltip)
       .toBeAbsent()
-      .fire(dayTarget(s, "2026-01-05"), "mouseenter", { x: 0, y: 0 })
+      .fire(dayTarget(s, "2026-01-05"), "pointerenter", { x: 0, y: 0 })
       .expect(tooltip)
       .toHaveText(
         "2026-01-05 · WednesdayMonday2 commits — 1 human (1 AI-assisted) · 1 bot",
       )
-      .fire(dayTarget(s, "2026-02-20"), "mouseenter", { x: 0, y: 0 })
+      .fire(dayTarget(s, "2026-02-20"), "pointerenter", { x: 0, y: 0 })
       .expect(tooltip)
       .toHaveText("2026-02-20 · WednesdayFridayAfter this report was generated")
-      .fire(dayTarget(s, "2026-01-01"), "mouseenter", { x: 0, y: 0 })
+      .fire(dayTarget(s, "2026-01-01"), "pointerenter", { x: 0, y: 0 })
       .expect(tooltip)
       .toHaveText("2026-01-01 · WednesdayThursdayBefore the first commit")
       .expect(tooltip)
       .toHaveAttribute("data-open", "")
       // Leaving the strip closes the card, which keeps its day meanwhile.
-      .fire(Locator.attr("aria-label", "Commit calendar, 2026"), "mouseleave", {
-        x: 0,
-        y: 0,
-      })
+      .fire(
+        Locator.attr("aria-label", "Commit calendar, 2026"),
+        "pointerleave",
+        {
+          x: 0,
+          y: 0,
+        },
+      )
       .expect(tooltip)
       .toHaveAttribute("data-closed", "")
       .expect(tooltip)

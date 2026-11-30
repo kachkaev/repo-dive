@@ -183,7 +183,9 @@ export const Tooltip = Html.component({
                       "aria-pressed":
                         h.props.pressed === undefined
                           ? undefined
-                          : String(h.props.pressed),
+                          : h.props.pressed
+                            ? "true"
+                            : "false",
                     })
                     .class(h.props.triggerClass)
                     .on("click", ({ alt }) =>
