@@ -159,8 +159,7 @@ export const StatTile = <M>(
  * One table cell: plain text, a number, or markup such as a linked name —
  * one node, or several placed side by side in the cell.
  */
-type DataTableCell<M> =
-  string | number | View.Content<M> | View.Children<M, never>;
+type DataTableCell<M> = number | View.Input<M>;
 
 /**
  * A "View data" table behind a closed `<details>`. The body can hold
@@ -288,19 +287,18 @@ const altKeyName = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌥" : "Alt";
 
 /**
  * The chart-side half of a {@link Legend} with toggles: which labels are
- * hidden, and the chart's messages for a click and a modifier click on a
- * label.
+ * hidden, and the chart's message for a click on a label.
  */
 export type LegendToggles<M> = {
   hiddenLabels: ReadonlySet<string>;
-  /** A click: hides a visible label, shows a hidden one. */
-  onToggle: (label: string) => M;
   /**
-   * An alt/option click: shows only this label while any other is showing,
-   * and shows every label again once none is — so a second modifier click
-   * undoes the first, and an emptied chart comes back with one click.
+   * A click on a label, with `alt` when alt/option was held. A plain click
+   * hides a visible label and shows a hidden one. An alt click shows only
+   * this label while any other is showing, and shows every label again once
+   * none is — so a second alt click undoes the first, and an emptied chart
+   * comes back with one click.
    */
-  onSolo: (label: string) => M;
+  onClick: (label: string, alt: boolean) => M;
 };
 
 /**
@@ -351,7 +349,7 @@ export const Legend = <M>(
         }
         // What the modifier click will do, phrased from the current state:
         // it isolates the item while anything else is showing, and brings
-        // everything back once nothing else is (see LegendToggles.onSolo).
+        // everything back once nothing else is (see LegendToggles.onClick).
         const othersVisible = items.some(
           (other) =>
             other.label !== item.label && !hiddenLabels?.has(other.label),
@@ -386,8 +384,7 @@ export const Legend = <M>(
             content: `Click to ${hidden ? "show" : "hide"} · ${altKeyName}-click to ${othersVisible ? "show only this" : "show all"}`,
           },
           onEmit: {
-            Clicked: ({ alt }) =>
-              alt ? toggles.onSolo(item.label) : toggles.onToggle(item.label),
+            Clicked: ({ alt }) => toggles.onClick(item.label, alt),
           },
         });
       }),

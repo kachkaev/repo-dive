@@ -65,15 +65,19 @@ it.effect("hides series from the legend, and isolates one with alt", () =>
       seriesKeys: ["a", "b", "c"],
       colors: ["red", "green", "blue"],
     });
-    s.send(TimeSeriesChartMessage.ToggledLegendItem({ label: "b" }));
+    s.send(
+      TimeSeriesChartMessage.ClickedLegendItem({ label: "b", alt: false }),
+    );
     expect(s.model.hiddenLabels).toStrictEqual(["b"]);
-    s.send(TimeSeriesChartMessage.ToggledLegendItem({ label: "b" }));
+    s.send(
+      TimeSeriesChartMessage.ClickedLegendItem({ label: "b", alt: false }),
+    );
     expect(s.model.hiddenLabels).toStrictEqual([]);
 
-    s.send(TimeSeriesChartMessage.AltToggledLegendItem({ label: "a" }));
+    s.send(TimeSeriesChartMessage.ClickedLegendItem({ label: "a", alt: true }));
     expect(s.model.hiddenLabels).toStrictEqual(["b", "c"]);
     // Nothing else is showing, so a second alt-click brings everything back.
-    s.send(TimeSeriesChartMessage.AltToggledLegendItem({ label: "a" }));
+    s.send(TimeSeriesChartMessage.ClickedLegendItem({ label: "a", alt: true }));
     expect(s.model.hiddenLabels).toStrictEqual([]);
   }),
 );

@@ -48,6 +48,8 @@ it.effect("draws the hover card for the point under the pointer", () =>
       .toExist()
       .expect(Locator.text("Shown"))
       .toBeAbsent()
+      // A repeat render under the pointer rebuilds none of the lazy marks.
+      .expectLazyReused()
       .mounted(TrackPointer, undefined)
       .expect(Locator.text("Total"))
       .toBeAbsent();

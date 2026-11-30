@@ -7,16 +7,12 @@ import { Effect } from "effect";
 import { dashboardDataOf } from "../shared/dashboard-data-fixture.ts";
 import { CommitCalendarSection } from "./commit-calendar-section.ts";
 
-/** A day's hover target, whose id ends with its date. */
-const dayTarget = (isoDate: string): Locator.Locator => ({
-  description: `hover target of ${isoDate}`,
-  all: (root) =>
-    Locator.elements(root).filter(
-      (node) =>
-        node.attrs?.["fill"] === "transparent" &&
-        node.attrs["id"]?.endsWith(isoDate) === true,
-    ),
-});
+/** The hover target of one day: the transparent cell, whose id ends with its date. */
+const dayTarget = (isoDate: string): Locator.Locator =>
+  Locator.and(
+    Locator.attr("fill", "transparent"),
+    Locator.attr("id", new RegExp(`-${isoDate}$`)),
+  );
 
 const tooltip = Locator.attr("data-slot", "tooltip-content");
 

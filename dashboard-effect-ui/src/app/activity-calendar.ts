@@ -82,7 +82,8 @@ export const CommitCalendar = Html.component({
     tooltipOpen: Schema.Boolean,
   }),
   message: CommitCalendarMessage,
-  // What only the pointer knew; after a reload nothing is hovered.
+  // What only the pointer knew: should the app gain a Router, which saves
+  // history, a restored calendar still starts with nothing hovered.
   restore: false,
 }).make({
   init: () => ({ hoveredIsoDate: undefined, tooltipOpen: false }),
