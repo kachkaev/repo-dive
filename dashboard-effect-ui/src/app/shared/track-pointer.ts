@@ -9,9 +9,10 @@ export type PointerPosition = { x: number; y: number } | undefined;
 
 /**
  * Follows the pointer over an element — the hover target of a chart, such as
- * the transparent `<rect>` over its plot area. Effect UI elements hear no
- * `mousemove`, so this stream mount stands in for the React charts'
- * `onMouseMove` / `onMouseLeave` pair: it reports each move relative to the
+ * the transparent `<rect>` over its plot area. Effect UI elements hear
+ * `pointermove`, but only with the pointer's viewport position, so this
+ * stream mount stands in for the React charts' `onMouseMove` /
+ * `onMouseLeave` pair: it reports each move relative to the
  * element's own box (what they compute from `getBoundingClientRect`) and
  * `undefined` on leave. Map it to the chart's own messages and keep only what
  * the view needs, such as the index of the nearest point, in the Model.

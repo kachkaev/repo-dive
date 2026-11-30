@@ -131,7 +131,7 @@ export const CalendarStrip = <M>(
         role: "img",
         "aria-label": `Commit calendar, ${title}`,
       })
-      .on("mouseleave", onHoverEnd)
+      .on("pointerleave", onHoverEnd)
       .children(
         h.defs.children(
           // AI-assist hatch: 1px lines at a 3px pitch — 2/3 author fill, 1/3 helper.
@@ -214,7 +214,7 @@ export const CalendarStrip = <M>(
               height: String(cellSize),
               fill: "transparent",
             })
-            .on("mouseenter", () => onHover(cell.isoDate)),
+            .on("pointerenter", () => onHover(cell.isoDate)),
         ),
       ),
   );

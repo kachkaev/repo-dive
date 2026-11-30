@@ -192,7 +192,7 @@ An element takes one mount, so measure the container and track the pointer on an
 
 ### Hover, crosshair and hover cards
 
-Effect UI elements don't hear `mousemove`, so `shared/track-pointer.ts` stands in for the React charts' `onMouseMove` / `onMouseLeave` pair: put it on the transparent hover `<rect>` over the plot area, and it reports the pointer relative to that rect, or `undefined` once it leaves.
+Effect UI elements hear `pointermove`, but only with the pointer's viewport position, so `shared/track-pointer.ts` stands in for the React charts' `onMouseMove` / `onMouseLeave` pair, which measure against the hover target: put it on the transparent hover `<rect>` over the plot area, and it reports the pointer relative to that rect, or `undefined` once it leaves.
 
 ```ts
 h.rect
@@ -223,7 +223,8 @@ If a chart still lags, coalesce the moves: keep the last position in the mount a
 The crosshair (`shared/crosshair-line.ts`, ported) and the hover card are plain elements next to the `<svg>`, positioned with inline styles from the Model, exactly as in React; port the chart's hover card as a view function too.
 Keep the crosshair's `will-change-transform` overlay: the reason it exists (repainting the marks under it) holds in any framework.
 
-`mouseenter` / `mouseleave` do exist as element events (with the pointer's viewport position), which is enough for per-cell hover such as the calendar's.
+`pointerenter` / `pointerleave` are element events too (Effect UI has no `mouseenter` / `mouseleave`), which is enough for per-cell hover such as the calendar's.
+Like React's `onMouseEnter`, they don't tell a tap from a mouse; check the payload's `pointerType` only where React does.
 
 ### Tooltips
 

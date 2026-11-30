@@ -185,11 +185,11 @@ importers:
         specifier: 4.1.7
         version: 4.1.7(effect@4.1.7)(redis@6.3.1)
       '@effect/ui':
-        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f
-        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f(effect@4.1.7)
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff(effect@4.1.7)
       '@effect/ui-kit':
-        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@859a30f
-        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@859a30f(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f(effect@4.1.7))(effect@4.1.7)
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@d8ff7ff
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@d8ff7ff(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff(effect@4.1.7))(effect@4.1.7)
       '@effect/vitest':
         specifier: 4.1.7
         version: 4.1.7(effect@4.1.7)(vitest@5.1.2(@types/node@26.6.5)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.5)(jiti@2.7.0)(yaml@2.9.1)))
@@ -830,15 +830,15 @@ packages:
       effect: ^4.1.7
       redis: '>=5.1.0 <7.0.0'
 
-  '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@859a30f':
-    resolution: {integrity: sha512-kzPODHD+4U5ZWFAY+kl8KUktZyzWeF+y1p1VQRQtiZ33AyfdFl2F1LNcKIsFmkDbeLkJQ8gGJWFlSzmcFatFPw==, tarball: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@859a30f}
+  '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@d8ff7ff':
+    resolution: {integrity: sha512-+GcPhHx+g0wDAWseW95Ve0naiwvzpTiZmCTUn7Ekqp5E1SUpb3CBGPGMBb6hhdYLZ3nI99CLQM1quhbiBWeUCQ==, tarball: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@d8ff7ff}
     version: 0.0.0
     peerDependencies:
       '@effect/ui': ^0.0.0
-      effect: ^4.1.4
+      effect: ^4.1.6
 
-  '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f':
-    resolution: {integrity: sha512-jiCKwNyfV/aKT5cfDL/8rFYwi4KXSuf/qCBtQz6ttwOw1aES81hk74noMKlDslAJ0ndQvd3Yv3EE+xWlkijH8A==, tarball: https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f}
+  '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff':
+    resolution: {integrity: sha512-vi3RLpVldKOCaKtsy2cVSvysxzZTyotE8ysrrFIvHzQLOTM3BU6XN0iKw6AvQnmaAG6fhOdsjTCjoewt60a4jA==, tarball: https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff}
     version: 0.0.0
     peerDependencies:
       effect: ^4.1.4
@@ -4711,12 +4711,12 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@859a30f(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f(effect@4.1.7))(effect@4.1.7)':
+  '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@d8ff7ff(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff(effect@4.1.7))(effect@4.1.7)':
     dependencies:
-      '@effect/ui': https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f(effect@4.1.7)
+      '@effect/ui': https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff(effect@4.1.7)
       effect: 4.1.7
 
-  '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@859a30f(effect@4.1.7)':
+  '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@d8ff7ff(effect@4.1.7)':
     dependencies:
       effect: 4.1.7
 

@@ -85,7 +85,7 @@ export const CommitCalendarSection = Html.component({
       children: [
         CommitCalendar(h, {
           // Restart on range change so a hovered day from the previous range
-          // is not reported over the new one (mouseleave never fires when
+          // is not reported over the new one (pointerleave never fires when
           // the strips under the cursor are swapped).
           key: model.range,
           props: {

@@ -25,10 +25,10 @@ it.effect("forgets the hovered day when the range changes", () =>
     const play = yield* HtmlPlay.make(CommitCalendarSection, {
       data: dashboardDataOf(),
     });
-    yield* play.fire(dayTarget("2025-11-02"), "mouseenter", { x: 0, y: 0 });
+    yield* play.fire(dayTarget("2025-11-02"), "pointerenter", { x: 0, y: 0 });
     yield* play.expect(tooltip).toHaveText(/^2025-11-02/);
 
-    // The strips under the pointer are swapped without a mouseleave, as in
+    // The strips under the pointer are swapped without a pointerleave, as in
     // a browser: only re-keying the calendar on its range drops the day.
     yield* play.click(HtmlLocator.role("combobox", { name: "Calendar range" }));
     yield* play.click(HtmlLocator.role("option", { name: "2025" }));

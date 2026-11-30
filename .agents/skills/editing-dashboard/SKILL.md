@@ -79,7 +79,7 @@ Since neither `cn` nor `.class(…)` merges, the classes in their separate argum
 Name what holds classes `class` or `…Class`, after `.class(…)`, never `className`: an option (`{ class: cn("…") }`, `contentClass`, `triggerClass`), a constant, an object key or a destructured prop.
 `no-restricted-syntax` then flags a bare string, a ternary or `&&` branch, or a template literal with substitutions assigned to it, as in React, and a template literal with substitutions inside `cn(…)` in either dashboard.
 Values in a lookup table under other keys and strings returned from a helper are wrapped in `cn("…")` by hand, since nothing enforces it there.
-`.class(…)` joins its arguments, so a mixed value is passed as separate arguments (`.class(scrollArrowClass, "top-0")`): `no-restricted-syntax` flags a template literal with substitutions in them, and a `cn(…)` passed straight to `.class(…)`.
+`.class(…)` joins its arguments and appends to the classes of an earlier `.class(…)` on the same element (`.attr("class", …)` replaces them), so a mixed value is passed as separate arguments (`.class(scrollArrowClass, "top-0")`): `no-restricted-syntax` flags a template literal with substitutions in them, and a `cn(…)` passed straight to `.class(…)`.
 The `lucide` and `visx-*` marker classes the React dashboard's libraries render are exempt from `no-unknown-classes`.
 
 ## Verifying

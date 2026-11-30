@@ -98,6 +98,9 @@ oxc
 Picci
 Pijul
 pnp
+pointerenter
+pointerleave
+pointermove
 protan
 pyi
 pyproject
