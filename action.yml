@@ -37,10 +37,11 @@ inputs:
     default: repo-dive-report.html
   ui:
     description: >-
-      Which dashboard the report embeds: react, or effect for the
-      experimental Effect UI port.
+      Which dashboard the report embeds: effect (Effect UI), or react for
+      the React dashboard kept as a fallback. Left empty, the installed
+      version decides: effect since 0.22.0, react before.
     required: false
-    default: react
+    default: ""
   scan-timeout-minutes:
     description: >-
       Interrupt scan gracefully after this many minutes, so that the catalog
@@ -199,11 +200,11 @@ runs:
         REPO: ${{ inputs.repo }}
         REPORT_PATH: ${{ inputs.report-path }}
         UI: ${{ inputs.ui }}
-      # The default leaves --ui out, so a pinned version from before the flag
-      # still runs
+      # The default leaves --ui out, so the installed version picks its own
+      # default dashboard and a pinned version from before the flag still runs
       run: |
         mkdir -p "$(dirname "$REPORT_PATH")"
-        if [ -z "$UI" ] || [ "$UI" = "react" ]; then
+        if [ -z "$UI" ]; then
           "$BIN" report --repo "$REPO" --out "$REPORT_PATH"
         else
           "$BIN" report --repo "$REPO" --out "$REPORT_PATH" --ui "$UI"
