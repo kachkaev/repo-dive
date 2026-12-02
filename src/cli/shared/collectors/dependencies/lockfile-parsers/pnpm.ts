@@ -1,7 +1,7 @@
-import { Predicate, Result } from "effect";
-import { Yaml } from "effect/encoding";
+import { Predicate } from "effect";
 
 import { countKeys } from "./shared/helpers.ts";
+import { parseYamlDocuments } from "./shared/parse-yaml-documents.ts";
 import type { LockfileParser, LockfileSummary } from "./shared/types.ts";
 
 const standardGroups = [
@@ -11,19 +11,19 @@ const standardGroups = [
 ] as const;
 
 /**
- * Parses a pnpm-lock.yaml (v9). The file can hold several YAML documents: pnpm
- * writes a separate one for the package manager it manages for itself
- * (`packageManagerDependencies`), which we skip so its platform binaries don't
- * masquerade as project dependencies. The resolved count comes from the real
+ * Parses a pnpm-lock.yaml (lockfile version 5 and later). The file can hold
+ * several YAML documents: pnpm writes a separate one for the package manager
+ * it manages for itself (`packageManagerDependencies`), which we skip so its
+ * platform binaries don't masquerade as project dependencies. The resolved count comes from the real
  * lockfile document(s)' `packages` graph; the `importers` block is inspected
  * only to tell a real lockfile from pnpm's self-management document. A file
- * with a document that is not valid YAML (a committed merge conflict, say) is
- * skipped as a whole: a count from what did parse would be a wrong one.
+ * with a document that cannot be read (a committed merge conflict, say) is
+ * skipped as a whole.
  */
 export const parsePnpmLockfile = (
   content: string,
 ): LockfileSummary | undefined => {
-  const documents = Result.getOrUndefined(Yaml.parseAll(content));
+  const documents = parseYamlDocuments(content);
   if (documents === undefined) {
     return undefined;
   }
