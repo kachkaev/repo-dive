@@ -18,15 +18,27 @@ import { arrayAt, numberAt, recordAt, stringAt } from "../src/shared/json.ts";
 
 const rootDirectory = fileURLToPath(new URL("../", import.meta.url));
 
-// Several tests exercise the full pipeline, which needs the built dashboard.
+/** The build of each dashboard, as a folder of dist/. */
+const dashboardDirNames = {
+  effect: "dashboard-effect-ui",
+  react: "dashboard",
+} as const;
+
+// Several tests exercise the full pipeline, which needs the built dashboard:
+// the Effect UI one, unless `--ui react` asks for the React fallback.
 const dashboardBuilt = existsSync(
-  path.join(rootDirectory, "dist", "dashboard", "index.html"),
+  path.join(rootDirectory, "dist", dashboardDirNames.effect, "index.html"),
+);
+const reactDashboardBuilt = existsSync(
+  path.join(rootDirectory, "dist", dashboardDirNames.react, "index.html"),
 );
 
-// `--ui effect` serves and exports the experimental Effect UI build instead.
-const effectUiDashboardBuilt = existsSync(
-  path.join(rootDirectory, "dist", "dashboard-effect-ui", "index.html"),
-);
+/** The `--ui` choices to test: left out, the default one, and the fallback. */
+const uiCases = [
+  { label: "without --ui", uiArgs: [], ui: "effect" },
+  { label: "with --ui effect", uiArgs: ["--ui", "effect"], ui: "effect" },
+  { label: "with --ui react", uiArgs: ["--ui", "react"], ui: "react" },
+] as const;
 
 // A config importing `repo-dive/config` from a repository without node_modules
 // falls back to this package's own `exports`, which point at the built entry.
@@ -732,72 +744,73 @@ test
     }
   });
 
-test
-  .skipIf(!effectUiDashboardBuilt)
-  .concurrent(
-    "report --ui effect exports the Effect UI dashboard as one HTML file",
-    async () => {
-      const repoPath = createFixtureRepo();
-
-      try {
-        await runCli(
-          "scan",
-          "--repo",
-          repoPath,
-          "--collectors",
-          "commit-meta,churn",
-        );
-        await runCli("index", "--repo", repoPath);
-        const outPath = path.join(repoPath, "report-effect.html");
-        const result = await runCli(
-          "report",
-          "--repo",
-          repoPath,
-          "--ui",
-          "effect",
-          "--out",
-          outPath,
-        );
-        expect(result.status, result.stderr).toBe(0);
-
-        const reportHtml = readFileSync(outPath, "utf8");
-        const effectUiIndexHtml = readFileSync(
-          path.join(rootDirectory, "dist", "dashboard-effect-ui", "index.html"),
-          "utf8",
-        );
-        const effectUiScript = /src="\.\/(assets\/[^"]+\.js)"/.exec(
-          effectUiIndexHtml,
-        )?.[1];
-        expect(effectUiScript).toBeDefined();
-        // The inlined bundle is the Effect UI build's, not the React one's.
-        expect(reportHtml).toContain(
-          readFileSync(
-            path.join(
-              rootDirectory,
-              "dist",
-              "dashboard-effect-ui",
-              effectUiScript ?? "",
-            ),
-            "utf8",
-          ).slice(0, 200),
-        );
-        expect(reportHtml).toMatch(/window\.__REPO_DIVE_DATA__ = \{/);
-        expect(reportHtml).not.toMatch(/src="\.?\/assets/);
-        expect(reportHtml).not.toMatch(/<link rel="stylesheet"/);
-      } finally {
-        rmSync(repoPath, { force: true, recursive: true });
-      }
-    },
-  );
-
-test.skipIf(!effectUiDashboardBuilt).concurrent.each([
-  { command: "dashboard", indexFirst: true, firstPort: 20_000 },
-  { command: "the bare pipeline", indexFirst: false, firstPort: 25_000 },
-])(
-  "$command with --ui effect serves the Effect UI build",
-  async ({ indexFirst, firstPort }) => {
+test.skipIf(!dashboardBuilt || !reactDashboardBuilt).concurrent.each(uiCases)(
+  "report $label exports the $ui dashboard as one HTML file",
+  async ({ uiArgs, ui }) => {
     const repoPath = createFixtureRepo();
-    // Ranges of their own, wide enough that concurrent runs rarely meet.
+    const dashboardDirectory = path.join(
+      rootDirectory,
+      "dist",
+      dashboardDirNames[ui],
+    );
+
+    try {
+      await runCli(
+        "scan",
+        "--repo",
+        repoPath,
+        "--collectors",
+        "commit-meta,churn",
+      );
+      await runCli("index", "--repo", repoPath);
+      const outPath = path.join(repoPath, "report-with-ui.html");
+      const result = await runCli(
+        "report",
+        "--repo",
+        repoPath,
+        ...uiArgs,
+        "--out",
+        outPath,
+      );
+      expect(result.status, result.stderr).toBe(0);
+
+      const reportHtml = readFileSync(outPath, "utf8");
+      const script = /src="\.\/(assets\/[^"]+\.js)"/.exec(
+        readFileSync(path.join(dashboardDirectory, "index.html"), "utf8"),
+      )?.[1];
+      expect(script).toBeDefined();
+      // The inlined bundle is this dashboard's, not the other one's.
+      expect(reportHtml).toContain(
+        readFileSync(path.join(dashboardDirectory, script ?? ""), "utf8").slice(
+          0,
+          200,
+        ),
+      );
+      expect(reportHtml).toMatch(/window\.__REPO_DIVE_DATA__ = \{/);
+      expect(reportHtml).not.toMatch(/src="\.?\/assets/);
+      expect(reportHtml).not.toMatch(/<link rel="stylesheet"/);
+    } finally {
+      rmSync(repoPath, { force: true, recursive: true });
+    }
+  },
+);
+
+test.skipIf(!dashboardBuilt || !reactDashboardBuilt).concurrent.each(
+  [
+    { command: "dashboard", indexFirst: true },
+    { command: "the bare pipeline", indexFirst: false },
+  ].flatMap((commandCase, commandIndex) =>
+    uiCases.map((uiCase, uiIndex) => ({
+      ...commandCase,
+      ...uiCase,
+      // Ranges of their own, wide enough that concurrent runs rarely meet.
+      firstPort: 20_000 + (commandIndex * uiCases.length + uiIndex) * 5000,
+    })),
+  ),
+)(
+  "$command $label serves the $ui dashboard",
+  async ({ indexFirst, firstPort, uiArgs, ui }) => {
+    const repoPath = createFixtureRepo();
     const port = firstPort + Math.floor(Math.random() * 5000);
 
     try {
@@ -819,8 +832,7 @@ test.skipIf(!effectUiDashboardBuilt).concurrent.each([
         "--port",
         String(port),
         "--no-open",
-        "--ui",
-        "effect",
+        ...uiArgs,
       ]);
       try {
         const response = await fetch(`http://localhost:${port}/`);
@@ -830,7 +842,7 @@ test.skipIf(!effectUiDashboardBuilt).concurrent.each([
             path.join(
               rootDirectory,
               "dist",
-              "dashboard-effect-ui",
+              dashboardDirNames[ui],
               "index.html",
             ),
             "utf8",

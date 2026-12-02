@@ -14,13 +14,13 @@ on:
         required: true
         type: string
       ui:
-        description: Dashboard to embed (effect is the experimental Effect UI port)
+        description: Dashboard to embed (react is the React dashboard kept as a fallback)
         required: false
         type: choice
         options:
-          - react
           - effect
-        default: react
+          - react
+        default: effect
 
 permissions: {}
 
@@ -56,9 +56,9 @@ jobs:
           slug=$(basename "${REPO_URL%.git}" | tr -c 'a-zA-Z0-9._-' '-' | sed 's/-*$//')
           hash=$(printf '%s' "$REPO_URL" | shasum | cut -c1-8)
           echo "slug=${slug:-report}" >> "$GITHUB_OUTPUT"
-          # An Effect UI report gets its own file (and so artifact) name, so
-          # the two can sit side by side for comparison
-          if [ "$UI" = "effect" ]; then suffix="--effect-ui"; else suffix=""; fi
+          # A React report gets its own file (and so artifact) name, so the
+          # two can sit side by side for comparison
+          if [ "$UI" = "react" ]; then suffix="--react-ui"; else suffix=""; fi
           echo "file=report--${slug:-report}$suffix.html" >> "$GITHUB_OUTPUT"
           echo "cache-prefix=catalog-${slug:-repo}-$hash" >> "$GITHUB_OUTPUT"
 

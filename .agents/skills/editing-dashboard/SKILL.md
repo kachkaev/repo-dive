@@ -1,6 +1,6 @@
 ---
 name: editing-dashboard
-description: Conventions for the dashboard's UI (dashboard/src, and the experimental Effect UI port in dashboard-effect-ui/src) — reuse the @ui-primitive shadcn components on Base UI, style through the semantic tokens in styles.css, and follow the repo's interaction conventions. Use for ANY change to markup, styling, or controls in either dashboard, however small — a className tweak counts — and especially when adding a new shadcn/Base UI primitive.
+description: Conventions for the dashboard's UI (the React dashboard in dashboard/src, and its Effect UI port in dashboard-effect-ui/src, which is the default) — reuse the @ui-primitive shadcn components on Base UI, style through the semantic tokens in styles.css, and follow the repo's interaction conventions. Use for ANY change to markup, styling, or controls in either dashboard, however small — a className tweak counts — and especially when adding a new shadcn/Base UI primitive.
 ---
 
 # Editing the dashboard UI
@@ -9,7 +9,7 @@ The dashboard's interactive controls are canonical [shadcn](https://ui.shadcn.co
 Reuse them (and the layout primitives) before hand-rolling anything; extend the set by porting more shadcn components the same way (see below).
 React-compiler rules live in [editing-react](../editing-react/SKILL.md); file placement in [fractal-tree-file-structure](../fractal-tree-file-structure/SKILL.md).
 
-The semantic color tokens and the interaction conventions below apply to the experimental Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui) too, which copies `styles.css` verbatim and renders the same classes.
+The semantic color tokens and the interaction conventions below apply to the Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui) too, which is what `repo-dive` serves by default (React is the `--ui react` fallback) and copies `styles.css` verbatim and renders the same classes.
 Its primitives are `effect/ui/kit` components rather than Base UI ones: see [its README](../../../dashboard-effect-ui/README.md) for how they map.
 
 ## What already exists

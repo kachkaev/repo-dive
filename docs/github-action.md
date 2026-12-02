@@ -46,16 +46,16 @@ The `workflow_dispatch` trigger lets you run the first analysis (and any ad-hoc 
 
 ## Inputs
 
-| Input                  | Default                 | Description                                                                                                |
-| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `version`              | `latest`                | The `repo-dive` npm package version to run — an exact version, a range or a dist-tag.                      |
-| `repo`                 | `.`                     | Path to the repository to analyze, relative to the workspace.                                              |
-| `report-path`          | `repo-dive-report.html` | Where to write the report; the file name doubles as the artifact name.                                     |
+| Input                  | Default                 | Description                                                                                                                                                                         |
+| ---------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`              | `latest`                | The `repo-dive` npm package version to run — an exact version, a range or a dist-tag.                                                                                               |
+| `repo`                 | `.`                     | Path to the repository to analyze, relative to the workspace.                                                                                                                       |
+| `report-path`          | `repo-dive-report.html` | Where to write the report; the file name doubles as the artifact name.                                                                                                              |
 | `ui`                   | the version's default   | Which dashboard the report embeds: `effect`, or `react` for the React dashboard kept as a fallback. Left out, the installed version decides: `effect` since 0.22.0, `react` before. |
-| `scan-timeout-minutes` | `300`                   | Interrupt `scan` gracefully after this many minutes, so that the catalog cache is still saved (see below). |
-| `cache`                | `true`                  | Cache the catalog across runs with `actions/cache`.                                                        |
-| `cache-key-prefix`     | `repo-dive-catalog`     | Prefix of the catalog cache key; override it when one workflow analyzes several repositories.              |
-| `upload-artifact`      | `true`                  | Upload the report as a non-zipped workflow artifact.                                                       |
+| `scan-timeout-minutes` | `300`                   | Interrupt `scan` gracefully after this many minutes, so that the catalog cache is still saved (see below).                                                                          |
+| `cache`                | `true`                  | Cache the catalog across runs with `actions/cache`.                                                                                                                                 |
+| `cache-key-prefix`     | `repo-dive-catalog`     | Prefix of the catalog cache key; override it when one workflow analyzes several repositories.                                                                                       |
+| `upload-artifact`      | `true`                  | Upload the report as a non-zipped workflow artifact.                                                                                                                                |
 
 One output, `report-path`, echoes where the report was written, for follow-up steps such as a GitHub Pages deploy.
 

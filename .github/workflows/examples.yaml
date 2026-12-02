@@ -5,11 +5,10 @@ name: Examples
 # from the current commit and exported as a self-contained HTML report, then
 # everything is deployed to GitHub Pages in a single pass.
 #
-# Each example is also exported with the experimental Effect UI dashboard, to
-# examples/<name>/effect-ui/. The variant lives in a subfolder of its example
-# so that a later swap of the default stays local: examples/<name>/ switches to
-# Effect UI, React moves to a react-ui/ sibling, and effect-ui/ becomes a
-# redirect stub to ../ until it is removed.
+# Each example is also exported with the React dashboard kept as a fallback,
+# to examples/<name>/react-ui/. The Effect UI dashboard lived in
+# examples/<name>/effect-ui/ before it became the default, so that address is
+# a redirect stub to ../ until it is removed.
 
 on:
   push:
@@ -165,8 +164,8 @@ jobs:
       # archive: false keeps each report non-zipped, so the run page can
       # render it in the browser without a download. It also makes the file
       # name the artifact name (a `name` input would be ignored), hence the
-      # example-- prefix the deploy job filters on, and the --effect-ui suffix
-      # it maps to the effect-ui/ subfolder. It takes a single file, hence one
+      # example-- prefix the deploy job filters on, and the --react-ui suffix
+      # it maps to the react-ui/ subfolder. It takes a single file, hence one
       # upload per dashboard.
       #
       # Retention is longer than a day, as reports expire one by one: a re-run
@@ -179,19 +178,19 @@ jobs:
           archive: false
           retention-days: 7
 
-      # The experimental Effect UI export comes after the React upload, so
-      # that when it breaks, the job goes red but the stable React dashboard
-      # still gets deployed. Both read the same catalog, so the second export
-      # only costs the second or so it takes to write the file
-      - name: Run repo-dive report with Effect UI
+      # The React export comes after the upload above, so that when it breaks,
+      # the job goes red but the default dashboard still gets deployed. Both
+      # read the same catalog, so the second export only costs the second or so
+      # it takes to write the file
+      - name: Run repo-dive report with the React dashboard
         run: |
-          node dist/cli.js report --repo analyzed --ui effect \
-            --out "report/example--${{ matrix.example.name }}--effect-ui.html"
+          node dist/cli.js report --repo analyzed --ui react \
+            --out "report/example--${{ matrix.example.name }}--react-ui.html"
 
-      - name: Upload the Effect UI report
+      - name: Upload the React report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: report/example--${{ matrix.example.name }}--effect-ui.html
+          path: report/example--${{ matrix.example.name }}--react-ui.html
           archive: false
           retention-days: 7
 
@@ -203,7 +202,7 @@ jobs:
           {
             echo "### ${{ matrix.example.name }}"
             echo ""
-            for variant in ":React" "--effect-ui:Effect UI"; do
+            for variant in ":Effect UI" "--react-ui:React"; do
               report="report/example--${{ matrix.example.name }}${variant%%:*}.html"
               [ -f "$report" ] || continue
               raw=$(du -h "$report" | cut -f1)
@@ -234,46 +233,55 @@ jobs:
 
       - name: Assemble the site
         # Each non-zipped report downloads into a directory named after its
-        # artifact, i.e. _site/examples/example--<name>[--effect-ui].html/<raw
+        # artifact, i.e. _site/examples/example--<name>[--react-ui].html/<raw
         # file>. Rearrange that into examples/<name>/index.html and
-        # examples/<name>/effect-ui/index.html, and add redirect stubs: the
+        # examples/<name>/react-ui/index.html, and add redirect stubs: the
         # site root and /examples/ are not destinations, they point back at
-        # the repository
+        # the repository, and examples/<name>/effect-ui/, where the Effect UI
+        # dashboard lived before it became the default, points at ../
         run: |
           if ! ls -d _site/examples/example--* > /dev/null 2>&1; then
             echo "No example reports were produced — leaving the previous deployment in place."
             exit 1
           fi
+
+          # write_redirect <file> <url> <link text>
+          write_redirect() {
+            mkdir -p "$(dirname "$1")"
+            cat > "$1" << HTML
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta http-equiv="refresh" content="0; url=$2" />
+              <link rel="canonical" href="$2" />
+              <title>repo-dive</title>
+            </head>
+            <body>
+              <p><a href="$2">$3</a></p>
+            </body>
+          </html>
+          HTML
+          }
+
           for dir in _site/examples/example--*; do
             name=$(basename "$dir" .html)
             name=${name#example--}
             case "$name" in
-              *--effect-ui) target="_site/examples/${name%--effect-ui}/effect-ui" ;;
-              *) target="_site/examples/$name" ;;
+              *--react-ui) target="_site/examples/${name%--react-ui}/react-ui" ;;
+              *)
+                target="_site/examples/$name"
+                write_redirect "$target/effect-ui/index.html" ../ "$name"
+                ;;
             esac
             mkdir -p "$target"
             mv "$dir"/* "$target/index.html"
             rmdir "$dir"
           done
 
-          write_redirect() {
-            cat > "$1" << HTML
-          <!doctype html>
-          <html lang="en">
-            <head>
-              <meta charset="UTF-8" />
-              <meta http-equiv="refresh" content="0; url=${{ github.server_url }}/${{ github.repository }}" />
-              <link rel="canonical" href="${{ github.server_url }}/${{ github.repository }}" />
-              <title>repo-dive</title>
-            </head>
-            <body>
-              <p><a href="${{ github.server_url }}/${{ github.repository }}">${{ github.repository }}</a></p>
-            </body>
-          </html>
-          HTML
-          }
-          write_redirect _site/index.html
-          write_redirect _site/examples/index.html
+          repository_url="${{ github.server_url }}/${{ github.repository }}"
+          write_redirect _site/index.html "$repository_url" "${{ github.repository }}"
+          write_redirect _site/examples/index.html "$repository_url" "${{ github.repository }}"
 
           find _site -type f | sort
 

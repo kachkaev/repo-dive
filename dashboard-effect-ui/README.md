@@ -1,10 +1,11 @@
-# Effect UI dashboard (experimental)
+# Effect UI dashboard
 
-An experimental port of the React dashboard in [`../dashboard`](../dashboard) to [Effect UI](https://ui.effect.website/article.md), the Effect team's Elm-style UI framework.
-It reads the same `dashboard.json` and aims to replicate the React dashboard's UX verbatim: the same layout, classes, interactions, hover cards, tooltips and keyboard behavior.
+The dashboard, built with [Effect UI](https://ui.effect.website/article.md), the Effect team's Elm-style UI framework.
+It is a port of the React dashboard in [`../dashboard`](../dashboard): it reads the same `dashboard.json` and aims to replicate the React dashboard's UX verbatim: the same layout, classes, interactions, hover cards, tooltips and keyboard behavior.
 
-React stays the default.
-The CLI serves or exports this build with `--ui effect` on the bare pipeline, `dashboard` and `report`, and the GitHub Action takes `ui: effect`.
+This build is the default since 0.22.0.
+React stays as a fallback: the CLI serves or exports it with `--ui react` on the bare pipeline, `dashboard` and `report`, and the GitHub Action takes `ui: react`.
+While both exist, a change to one dashboard is carried over to the other.
 
 Every chart and section is ported (see the [checklist](#port-checklist)).
 This README is the guide to how the port is put together and how to carry a change to the React dashboard over to it.
@@ -30,9 +31,9 @@ Read it with the React file you are changing open next to it.
 ## Running it
 
 ```sh
-pnpm build                   # builds dist/dashboard-effect-ui along with everything else
-node dist/cli.js --ui effect # scan + index + serve this dashboard for the current repo
-node dist/cli.js report --ui effect --out report.html
+pnpm build       # builds dist/dashboard-effect-ui along with everything else
+node dist/cli.js # scan + index + serve this dashboard for the current repo
+node dist/cli.js report --out report.html
 ```
 
 For a dev server with hot reload, copy a `dashboard.json` into `dashboard-effect-ui/public/` (gitignored) and run `pnpm dev:dashboard-effect-ui`.
