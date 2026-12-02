@@ -2,7 +2,8 @@
 
 Each subdirectory here defines one public example dashboard, deployed to `https://kachkaev.github.io/repo-dive/examples/<name>/`.
 The [examples workflow](../.github/workflows/examples.yaml) rebuilds them weekly (and on any change to this directory): it clones every listed repository, runs `repo-dive` against it and publishes the resulting self-contained reports to GitHub Pages.
-It also exports each one with the experimental Effect UI dashboard (`repo-dive report --ui effect`), deployed to `https://kachkaev.github.io/repo-dive/examples/<name>/effect-ui/`.
+It also exports each one with the React dashboard kept as a fallback (`repo-dive report --ui react`), deployed to `https://kachkaev.github.io/repo-dive/examples/<name>/react-ui/`.
+The Effect UI dashboard used to live at `…/<name>/effect-ui/` before it became the default; that address now redirects to `…/<name>/`.
 
 ## Anatomy of an example
 
