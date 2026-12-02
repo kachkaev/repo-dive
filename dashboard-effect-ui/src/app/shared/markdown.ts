@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 /**
  * The inline marks chart annotations may use, tried in this order at each
@@ -51,7 +51,7 @@ const renderInline = <M>(h: Html.H<M>, text: string) => {
  * {@link inlinePattern}. Everything becomes view nodes — no HTML injection, so
  * config-provided text is safe to render verbatim.
  *
- * `@effect/ui/html` ships a Markdown module of its own, but it compiles
+ * `effect/ui/html` ships a Markdown module of its own, but it compiles
  * CommonMark at build time (a Vite plugin) or parses all of it at runtime;
  * this keeps the React dashboard's subset, so both render a note alike.
  */

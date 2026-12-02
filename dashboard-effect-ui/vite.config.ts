@@ -6,12 +6,8 @@ import { defineConfig } from "vite";
 /**
  * The experimental Effect UI port of the dashboard (`repo-dive --ui effect`).
  * It mirrors ../dashboard/vite.config.ts without React: Effect UI needs no
- * compiler plugin, and its `#dev` import resolves to the production build of
- * the runtime through Vite's own `production` condition.
- *
- * `@effect/ui` and `@effect/ui-kit` are installed from pkg.pr.new snapshots
- * pinned to an Effect-TS/ui commit until they are published to npm, see
- * https://github.com/kachkaev/repo-dive/issues/393.
+ * compiler plugin, and its `#ui/dev` import resolves to the production build
+ * of the runtime through Vite's own `production` condition.
  */
 export default defineConfig({
   root: import.meta.dirname,

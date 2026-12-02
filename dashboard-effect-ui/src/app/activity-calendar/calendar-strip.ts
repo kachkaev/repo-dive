@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { kindColors } from "../shared/contributor-kinds.ts";
 import { monthShortNames } from "../shared/format.ts";
@@ -103,7 +103,7 @@ const CellStack = <M>(
  *
  * Each hover target carries an id made of `dayIdPrefix` and its date: the
  * React calendar anchors the tooltip to the hovered element itself, and
- * ui-kit's Tooltip anchors to an element by id.
+ * the kit's Tooltip anchors to an element by id.
  */
 export const CalendarStrip = <M>(
   h: Html.H<M>,

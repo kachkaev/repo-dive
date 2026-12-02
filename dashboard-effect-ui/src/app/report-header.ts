@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import type { DashboardData } from "../data.ts";
 import { Tooltip } from "./shared/@ui-primitive/tooltip.ts";

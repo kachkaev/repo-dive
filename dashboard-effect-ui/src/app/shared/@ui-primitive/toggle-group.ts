@@ -1,6 +1,6 @@
 /**
  * The markup of the dashboard's joined toggle buttons, drawn from the parts of
- * `@effect/ui-kit`'s headless ToggleGroup — the counterpart of
+ * `effect/ui/kit`'s headless ToggleGroup — the counterpart of
  * ../../../../dashboard's shadcn ToggleGroup on Base UI. Only the variant
  * the dashboard draws exists: `outline` at size `xs`, whose classes are the
  * ones shadcn's `toggleVariants` and the React wrapper merge into, verbatim,
@@ -8,11 +8,11 @@
  * classes select on. Items join into one bordered pill, rounded only at the
  * group's ends.
  *
- * ui-kit's ToggleGroup is controlled and reports the value asked for in
+ * The kit's ToggleGroup is controlled and reports the value asked for in
  * `Toggled`, always as an array (as Base UI's does), so the caller maps that
  * event to its own message.
  */
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 const variantAttrs = { "data-variant": "outline", "data-size": "xs" } as const;
 

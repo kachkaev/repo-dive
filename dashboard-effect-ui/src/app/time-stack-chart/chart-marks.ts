@@ -1,5 +1,4 @@
 // cspell:ignore linepath -- the class visx gives its LinePath
-import type { Html } from "@effect/ui/html";
 import {
   area,
   curveMonotoneX,
@@ -8,6 +7,7 @@ import {
   type SeriesPoint,
   stack,
 } from "d3-shape";
+import type { Html } from "effect/ui/html";
 
 import { GridRows } from "../shared/axes.ts";
 import { barPath } from "../shared/bar-path.ts";

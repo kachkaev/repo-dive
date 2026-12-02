@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import type { Html } from "effect/ui/html";
 
 import type { ContributorKind } from "../../data.ts";
 import { SegmentedControl } from "./segmented-control.ts";

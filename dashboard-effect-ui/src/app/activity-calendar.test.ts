@@ -1,6 +1,6 @@
-import { Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { Story } from "effect/ui/testing";
 
 import { CommitCalendar, CommitCalendarMessage } from "./activity-calendar.ts";
 
@@ -39,7 +39,7 @@ it.effect(
         tooltipOpen: false,
       });
 
-      // Escape and a press elsewhere close it too, through ui-kit's Tooltip.
+      // Escape and a press elsewhere close it too, through the kit's Tooltip.
       s.send(CommitCalendarMessage.HoveredDay({ isoDate: "2026-01-07" }));
       s.send(CommitCalendarMessage.RequestedCloseTooltip());
       expect(s.model.tooltipOpen).toBe(false);

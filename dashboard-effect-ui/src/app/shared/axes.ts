@@ -7,7 +7,7 @@
  * every label, and its `dy` — so the pixels match. A chart builds them through
  * `h.lazy` from its layout, so a hover reuses them untouched.
  */
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { cn } from "./cn.ts";
 

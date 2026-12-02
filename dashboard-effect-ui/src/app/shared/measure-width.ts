@@ -1,5 +1,5 @@
-import { Mount } from "@effect/ui";
 import { Effect, Queue, Stream } from "effect";
+import { Mount } from "effect/ui";
 
 /**
  * Reports an element's content width, now and on every resize, so a chart can

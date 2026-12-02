@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 
 import { DivergingBars } from "./diverging-bars.ts";
 import { cn } from "./shared/cn.ts";

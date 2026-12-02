@@ -1,5 +1,5 @@
-import { Mount } from "@effect/ui";
 import { Effect, Queue, Stream } from "effect";
+import { Mount } from "effect/ui";
 
 /**
  * Where the pointer is over the tracked element, in px from its top left

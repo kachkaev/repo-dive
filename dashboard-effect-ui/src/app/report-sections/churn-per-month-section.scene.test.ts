@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { HtmlScene } from "@effect/ui/html/testing";
-import type { Locator } from "@effect/ui/testing";
-import { ToggleGroup, ToggleGroupEvents } from "@effect/ui-kit";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlScene } from "effect/ui/html/testing";
+import { ToggleGroup, ToggleGroupEvents } from "effect/ui/kit";
+import type { Locator } from "effect/ui/testing";
 
 import { DivergingBars } from "../diverging-bars.ts";
 import { commitOf, dashboardDataOf } from "../shared/dashboard-data-fixture.ts";
@@ -53,7 +53,7 @@ it.effect("charts only the churn of the kind picked, month by month", () =>
       { month: "2026-02", positive: 5, negative: 5, positiveSecondary: 0 },
     ]);
 
-    // A scene runs this component's update, not ui-kit's ToggleGroup's, so
+    // A scene runs this component's update, not the kit's ToggleGroup's, so
     // it stands in for the click with the event the group would emit.
     s.childEmit(ToggleGroup, "kind-filter", pickKind("bot"));
     const bots = chartPointsIn(s.root);
