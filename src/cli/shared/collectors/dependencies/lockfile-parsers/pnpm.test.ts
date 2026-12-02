@@ -109,11 +109,11 @@ test("parsePnpmLockfile reads a version 5 lockfile as pnpm wrote it", () => {
       "",
       "packages:",
       "",
-      "  /@ampproject/remapping/2.2.0:",
+      "  /@babel/code-frame/7.16.7:",
       "    resolution: {integrity: sha512-qRmjj8nj9qmLTQXXmaR1cck3UXSRMPrbsLJAasZpF+t3riI71BXed5ebIOYwQntykeZuhjsdweEc9BxH5Jc26w==}",
       "    engines: {node: '>=6.0.0'}",
       "    dependencies:",
-      "      '@jridgewell/gen-mapping': 0.1.1",
+      "      '@babel/highlight': 7.17.12",
       "    dev: true",
       "",
       "  /@babel/core/7.18.2:",
@@ -240,46 +240,52 @@ test("parsePnpmLockfile falls back to snapshots when packages are missing", () =
   });
 });
 
-test("parsePnpmLockfile reads a key too long to be written the usual way", () => {
-  // pnpm's writer turns a key longer than 1024 characters into an explicit
-  // one: `? key` on one line and `: value` on the next.
-  const peers = Array.from(
-    { length: 60 },
-    (_, index) => `(@scope/peer-number-${index}@${index}.0.0)`,
-  ).join("");
-  const summary = parsePnpmLockfile(
-    [
-      "lockfileVersion: '6.0'",
-      "",
-      "dependencies:",
-      "  a:",
-      "    specifier: ^1.0.0",
-      "    version: 1.0.0",
-      "",
-      "packages:",
-      "",
-      "  /a@1.0.0:",
-      "    resolution: {integrity: sha512-a}",
-      "    dev: false",
-      "",
-      `  ? /@storybook/react@7.0.0${peers}`,
-      "  : resolution: {integrity: sha512-b}",
-      "    engines: {node: '>=16'}",
-      "    dev: false",
-      "",
-      "  /c@1.0.0:",
-      "    resolution: {integrity: sha512-c}",
-      "    dev: false",
-      "",
-    ].join("\n"),
-  );
+test.each([
+  { lineBreaks: "LF", lineBreak: "\n" },
+  { lineBreaks: "CRLF", lineBreak: "\r\n" },
+])(
+  "parsePnpmLockfile reads a key too long to be written the usual way ($lineBreaks)",
+  ({ lineBreak }) => {
+    // pnpm's writer turns a key longer than 1024 characters into an explicit
+    // one: `? key` on one line and `: value` on the next.
+    const peers = Array.from(
+      { length: 60 },
+      (_, index) => `(@scope/peer-number-${index}@${index}.0.0)`,
+    ).join("");
+    const summary = parsePnpmLockfile(
+      [
+        "lockfileVersion: '6.0'",
+        "",
+        "dependencies:",
+        "  a:",
+        "    specifier: ^1.0.0",
+        "    version: 1.0.0",
+        "",
+        "packages:",
+        "",
+        "  /a@1.0.0:",
+        "    resolution: {integrity: sha512-a}",
+        "    dev: false",
+        "",
+        `  ? /@storybook/react@7.0.0${peers}`,
+        "  : resolution: {integrity: sha512-b}",
+        "    engines: {node: '>=16'}",
+        "    dev: false",
+        "",
+        "  /c@1.0.0:",
+        "    resolution: {integrity: sha512-c}",
+        "    dev: false",
+        "",
+      ].join(lineBreak),
+    );
 
-  expect(summary).toStrictEqual({
-    packageManager: "pnpm",
-    lockfileVersion: "6.0",
-    resolvedCount: 3,
-  });
-});
+    expect(summary).toStrictEqual({
+      packageManager: "pnpm",
+      lockfileVersion: "6.0",
+      resolvedCount: 3,
+    });
+  },
+);
 
 test("parsePnpmLockfile skips a lockfile with a merge conflict", () => {
   // Committed by mistake: a count from what does parse would be a wrong one.

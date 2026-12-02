@@ -4,9 +4,10 @@ import { Yaml } from "effect/encoding";
 /**
  * An explicit key and its value, as the lockfile writers lay them out: `? key`
  * on a line of its own, and `:` at the same indentation on the next one, alone
- * or followed by the value.
+ * or followed by the value. The line break between them may be a CRLF: `.`
+ * stops before either character, and so does `$`.
  */
-const explicitKeyPattern = /^( *)\? (.*)\n\1:(?: (.*))?$/gm;
+const explicitKeyPattern = /^( *)\? (.*)\r?\n\1:(?: (.*))?$/gm;
 
 /**
  * Rewrites explicit keys as the implicit ones the writers use for every other

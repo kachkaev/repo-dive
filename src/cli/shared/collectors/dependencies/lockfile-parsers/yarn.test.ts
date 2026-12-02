@@ -106,37 +106,43 @@ test("parseYarnLockfile reads a Berry lockfile as Yarn wrote it", () => {
   });
 });
 
-test("parseYarnLockfile reads a key too long to be written the usual way", () => {
-  // Yarn turns a key longer than 1024 characters into an explicit one: `? key`
-  // on one line and `:` on the next, with the entry below it as usual.
-  const ranges = Array.from(
-    { length: 80 },
-    (_, index) => `lodash@npm:^4.${index}.0`,
-  ).join(", ");
-  const summary = parseYarnLockfile(
-    [
-      "__metadata:",
-      "  version: 8",
-      "  cacheKey: 10c0",
-      "",
-      '"a@npm:^1.0.0":',
-      "  version: 1.0.0",
-      '  resolution: "a@npm:1.0.0"',
-      "",
-      `? "${ranges}"`,
-      ":",
-      "  version: 4.17.21",
-      '  resolution: "lodash@npm:4.17.21"',
-      "",
-    ].join("\n"),
-  );
+test.each([
+  { lineBreaks: "LF", lineBreak: "\n" },
+  { lineBreaks: "CRLF", lineBreak: "\r\n" },
+])(
+  "parseYarnLockfile reads a key too long to be written the usual way ($lineBreaks)",
+  ({ lineBreak }) => {
+    // Yarn turns a key longer than 1024 characters into an explicit one: `? key`
+    // on one line and `:` on the next, with the entry below it as usual.
+    const ranges = Array.from(
+      { length: 80 },
+      (_, index) => `lodash@npm:^4.${index}.0`,
+    ).join(", ");
+    const summary = parseYarnLockfile(
+      [
+        "__metadata:",
+        "  version: 8",
+        "  cacheKey: 10c0",
+        "",
+        '"a@npm:^1.0.0":',
+        "  version: 1.0.0",
+        '  resolution: "a@npm:1.0.0"',
+        "",
+        `? "${ranges}"`,
+        ":",
+        "  version: 4.17.21",
+        '  resolution: "lodash@npm:4.17.21"',
+        "",
+      ].join(lineBreak),
+    );
 
-  expect(summary).toStrictEqual({
-    packageManager: "yarn",
-    lockfileVersion: "8",
-    resolvedCount: 2,
-  });
-});
+    expect(summary).toStrictEqual({
+      packageManager: "yarn",
+      lockfileVersion: "8",
+      resolvedCount: 2,
+    });
+  },
+);
 
 test("parseYarnLockfile skips a Berry lockfile with a merge conflict", () => {
   expect(
