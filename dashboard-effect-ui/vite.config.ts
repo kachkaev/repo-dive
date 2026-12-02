@@ -4,10 +4,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 /**
- * The experimental Effect UI port of the dashboard (`repo-dive --ui effect`).
- * It mirrors ../dashboard/vite.config.ts without React: Effect UI needs no
- * compiler plugin, and its `#ui/dev` import resolves to the production build
- * of the runtime through Vite's own `production` condition.
+ * The dashboard, built with Effect UI (`--ui effect`, the default). It mirrors
+ * the config of the React fallback in ../dashboard/vite.config.ts without
+ * React: Effect UI needs no compiler plugin, and its `#ui/dev` import resolves
+ * to the production build of the runtime through Vite's own `production`
+ * condition.
  */
 export default defineConfig({
   root: import.meta.dirname,

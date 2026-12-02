@@ -42,13 +42,13 @@ const mimeTypes: Record<string, string> = {
 
 /** The build of each dashboard implementation, as a folder of dist/. */
 const assetsDirNames: Record<DashboardUi, string> = {
-  react: "dashboard",
   effect: "dashboard-effect-ui",
+  react: "dashboard",
 };
 
 /**
  * Where the build of `ui` lives: next to the bundled CLI (dist/cli.js +
- * dist/dashboard/ or dist/dashboard-effect-ui/), or, when the CLI runs from
+ * dist/dashboard-effect-ui/ or dist/dashboard/), or, when the CLI runs from
  * source (src/cli/shared/…), in the repo's dist/. Undefined until built.
  */
 export const resolveAssetsDir = (ui: DashboardUi): string | undefined => {

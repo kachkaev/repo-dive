@@ -46,16 +46,16 @@ The `workflow_dispatch` trigger lets you run the first analysis (and any ad-hoc 
 
 ## Inputs
 
-| Input                  | Default                 | Description                                                                                                |
-| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `version`              | `latest`                | The `repo-dive` npm package version to run — an exact version, a range or a dist-tag.                      |
-| `repo`                 | `.`                     | Path to the repository to analyze, relative to the workspace.                                              |
-| `report-path`          | `repo-dive-report.html` | Where to write the report; the file name doubles as the artifact name.                                     |
-| `ui`                   | `react`                 | Which dashboard the report embeds: `react`, or `effect` for the experimental Effect UI port.               |
-| `scan-timeout-minutes` | `300`                   | Interrupt `scan` gracefully after this many minutes, so that the catalog cache is still saved (see below). |
-| `cache`                | `true`                  | Cache the catalog across runs with `actions/cache`.                                                        |
-| `cache-key-prefix`     | `repo-dive-catalog`     | Prefix of the catalog cache key; override it when one workflow analyzes several repositories.              |
-| `upload-artifact`      | `true`                  | Upload the report as a non-zipped workflow artifact.                                                       |
+| Input                  | Default                 | Description                                                                                                                                                                         |
+| ---------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`              | `latest`                | The `repo-dive` npm package version to run — an exact version, a range or a dist-tag.                                                                                               |
+| `repo`                 | `.`                     | Path to the repository to analyze, relative to the workspace.                                                                                                                       |
+| `report-path`          | `repo-dive-report.html` | Where to write the report; the file name doubles as the artifact name.                                                                                                              |
+| `ui`                   | the version's default   | Which dashboard the report embeds: `effect`, or `react` for the React dashboard kept as a fallback. Left out, the installed version decides: `effect` since 0.22.0, `react` before. |
+| `scan-timeout-minutes` | `300`                   | Interrupt `scan` gracefully after this many minutes, so that the catalog cache is still saved (see below).                                                                          |
+| `cache`                | `true`                  | Cache the catalog across runs with `actions/cache`.                                                                                                                                 |
+| `cache-key-prefix`     | `repo-dive-catalog`     | Prefix of the catalog cache key; override it when one workflow analyzes several repositories.                                                                                       |
+| `upload-artifact`      | `true`                  | Upload the report as a non-zipped workflow artifact.                                                                                                                                |
 
 One output, `report-path`, echoes where the report was written, for follow-up steps such as a GitHub Pages deploy.
 
@@ -163,5 +163,8 @@ Two knobs pin what actually runs:
 
 - The action ref (`kachkaev/repo-dive@…`) pins the workflow glue — `@main` tracks the latest, release tags such as `@v0.10.0` and commit SHAs pin it.
 - The `version` input pins the CLI doing the analysis — the default `latest` picks up new collectors and charts as they ship, an exact version makes runs reproducible.
+
+The two meet in the `ui` input: the glue from before 0.22.0 treats `react` as the default and passes nothing on, so with `version: latest` it now gets the Effect UI dashboard.
+A workflow that sets `ui: react` needs the action at `@main`, or at `@v0.22.0` or a later tag.
 
 The catalog is versioned independently of both: bumping the CLI never discards collected snapshots, and a collector version bump invalidates only that collector's outputs.

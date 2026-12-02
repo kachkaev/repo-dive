@@ -1,11 +1,12 @@
 ---
 name: editing-react
-description: Conventions for editing the dashboard's React code (dashboard/src). The Vite build runs React Compiler, so components must NOT add manual useMemo, useCallback, or React.memo. Use when editing or reviewing dashboard components, hooks, or the visx charts.
+description: Conventions for editing the React dashboard's code (dashboard/src), the fallback behind --ui react. The Vite build runs React Compiler, so components must NOT add manual useMemo, useCallback, or React.memo. Use when editing or reviewing dashboard components, hooks, or the visx charts.
 ---
 
-# Editing React code (the dashboard)
+# Editing React code (the React dashboard)
 
-The dashboard (`dashboard/src`) is the only React in this repo.
+The React dashboard (`dashboard/src`) is the only React in this repo.
+It is the fallback behind `--ui react`: the default dashboard is its Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui), so a change here is carried over there (see [its README](../../../dashboard-effect-ui/README.md)).
 Its Vite build runs **React Compiler** — wired in [`dashboard/vite.config.ts`](../../../dashboard/vite.config.ts) via `reactCompilerPreset()` — so the compiler auto-memoizes every component and hook at build time.
 
 ## Don't add manual memoization
