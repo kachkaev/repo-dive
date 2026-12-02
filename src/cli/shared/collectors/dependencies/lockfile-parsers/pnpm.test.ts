@@ -93,3 +93,26 @@ test("parsePnpmLockfile skips pnpm's package-manager document", () => {
 test("parsePnpmLockfile returns undefined for non-lockfile content", () => {
   expect(parsePnpmLockfile("just a string")).toBeUndefined();
 });
+
+test("parsePnpmLockfile skips a lockfile that is not valid YAML", () => {
+  // A merge conflict committed by mistake: a partial count would be a wrong one.
+  expect(
+    parsePnpmLockfile(
+      [
+        "lockfileVersion: '9.0'",
+        "importers:",
+        "  .:",
+        "    dependencies:",
+        "<<<<<<< HEAD",
+        "      a: { specifier: ^1.0.0, version: 1.0.0 }",
+        "=======",
+        "      a: { specifier: ^1.0.1, version: 1.0.1 }",
+        ">>>>>>> other",
+        "packages:",
+        "  a@1.0.0:",
+        "    resolution: { integrity: sha512-a }",
+        "",
+      ].join("\n"),
+    ),
+  ).toBeUndefined();
+});

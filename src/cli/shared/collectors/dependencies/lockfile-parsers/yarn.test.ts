@@ -62,3 +62,22 @@ test("parseYarnLockfile reads Berry YAML, excluding metadata and workspaces", ()
     resolvedCount: 2,
   });
 });
+
+test("parseYarnLockfile skips a Berry lockfile that is not valid YAML", () => {
+  expect(
+    parseYarnLockfile(
+      [
+        "__metadata:",
+        "  version: 8",
+        "<<<<<<< HEAD",
+        '"lodash@npm:^4.17.0":',
+        "  version: 4.17.21",
+        "=======",
+        '"lodash@npm:^4.17.21":',
+        "  version: 4.17.21",
+        ">>>>>>> other",
+        "",
+      ].join("\n"),
+    ),
+  ).toBeUndefined();
+});

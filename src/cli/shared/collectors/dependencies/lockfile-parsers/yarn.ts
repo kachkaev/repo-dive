@@ -1,5 +1,5 @@
-import { Predicate } from "effect";
-import { parse as parseYaml } from "yaml";
+import { Predicate, Result } from "effect";
+import { Yaml } from "effect/encoding";
 
 import type { LockfileParser, LockfileSummary } from "./shared/types.ts";
 
@@ -12,12 +12,7 @@ const versionString = (value: unknown): string =>
  * block and the project's own `@workspace:` entries, both of which we exclude.
  */
 const parseBerryLockfile = (content: string): LockfileSummary | undefined => {
-  let root: unknown;
-  try {
-    root = parseYaml(content);
-  } catch {
-    return undefined;
-  }
+  const root = Result.getOrUndefined(Yaml.parse(content));
   if (!Predicate.isObject(root)) {
     return undefined;
   }
