@@ -18,6 +18,7 @@ import type { ReportSection } from "./shared/report-section.ts";
 const commitCalendarHeading = (
   annotation: string | undefined,
 ): SectionHeading => ({
+  id: "commit-calendar",
   title: "Commit calendar",
   subtitle:
     "commits per day; days bucketed by the author's local date, i.e. when each commit was written",

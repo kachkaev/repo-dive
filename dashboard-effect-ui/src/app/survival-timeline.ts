@@ -31,6 +31,8 @@ const SurvivalColorScalesSchema = Schema.declare<SurvivalColorScales>(
 );
 
 const SurvivalTimelineProps = Schema.Struct({
+  /** The section's anchor: its chart id (see `SectionHeading`). */
+  id: Schema.String,
   title: Schema.String,
   subtitle: Schema.String,
   annotation: Schema.optional(Schema.String),
@@ -151,6 +153,7 @@ export const SurvivalTimeline = Html.component({
     const supportsPercent = chart.seriesKeys.length > 1;
 
     return Section(h, {
+      id: props.id,
       title,
       subtitle: props.subtitle,
       annotation: props.annotation,

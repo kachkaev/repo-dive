@@ -10,6 +10,7 @@ export const mostSuppressedLintRulesSectionOf = (
     return undefined;
   }
   const heading: SectionHeading = {
+    id: "most-suppressed-eslint-rules",
     title: "Most-suppressed lint rules",
     subtitle:
       "at the latest commit; (all) = blanket disables without a rule list",

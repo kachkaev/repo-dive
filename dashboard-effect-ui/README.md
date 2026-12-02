@@ -86,6 +86,7 @@ A chart lives where the React one lives (`app/time-stack-chart.ts`, `app/activit
 ## How the app is put together
 
 - `main.ts` mounts `App` with `BrowserHost.mount` and provides no Layers.
+  Before that, it starts `scrollToHashTarget` (copied from the React dashboard with its test), which scrolls a `#section` link to its heading once the reveal draws it.
 - `App` declares the `LoadDashboardData` query (in `data.ts`) and renders `AsyncResult.match` over it: nothing while it loads, the error page on failure, the report on success.
   The query reads the inlined `window.__REPO_DIVE_DATA__` of a `repo-dive report` export, or fetches `./dashboard.json`.
   `DashboardDataSchema` declares the shape rather than validating it, as the React app casts it.
@@ -297,7 +298,7 @@ Ported:
 - `app/bar-list.tsx`
 - `app/shared/primitives.tsx`, `markdown.tsx`, `segmented-control.tsx`, `contributor-kinds.tsx`, `crosshair-line.tsx`, `use-measure.ts`
 - `app/shared/@ui-primitive/tooltip.tsx`, `select.tsx`, `toggle-group.tsx`, `scroll-area.tsx`
-- `app/shared/format.ts`, `history-range.ts`, `stacked-series.ts`, `bar-path.ts`, `time-axis.ts`, `category-colors.ts` (with its test), `survival-colors.tsx` (copied)
+- `app/shared/format.ts`, `history-range.ts`, `stacked-series.ts`, `scroll-to-hash-target.ts`, `bar-path.ts`, `time-axis.ts`, `category-colors.ts` (with its test), `survival-colors.tsx` (copied)
 
 The charts, one PR each after the scaffold (#394):
 

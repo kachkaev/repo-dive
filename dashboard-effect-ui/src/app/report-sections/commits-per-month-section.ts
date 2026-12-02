@@ -25,6 +25,7 @@ import type { ReportSection } from "./shared/report-section.ts";
 const commitsPerMonthHeading = (
   annotation: string | undefined,
 ): SectionHeading => ({
+  id: "commits-per-month",
   title: "Commits per month",
   subtitle:
     "months bucketed by the author's date, split by author kind; hatched = human commits with at least one AI co-author trailer",

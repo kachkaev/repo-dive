@@ -15,6 +15,7 @@ import { SurvivalTimeline } from "./survival-timeline.tsx";
  * shading are attributed via git blame at sampled commits.
  */
 export const linesTimelineHeading = {
+  id: "lines-of-code",
   title: "Lines of code",
   subtitle:
     "lines in source files over the whole history; purpose split, contributor split and age shading come from git blame at sampled commits; test data, assets, generated and vendored files are not counted",
@@ -34,6 +35,7 @@ export function LinesTimeline({
 }) {
   return (
     <SurvivalTimeline
+      id={linesTimelineHeading.id}
       title={linesTimelineHeading.title}
       subtitle={linesTimelineHeading.subtitle}
       annotation={data.config?.charts?.annotations?.["lines-of-code"]}

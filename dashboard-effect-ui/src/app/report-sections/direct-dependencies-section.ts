@@ -36,6 +36,7 @@ const directDependenciesChartOf = cachedBy((data: DashboardData) => ({
 const directDependenciesHeading = (
   annotation: string | undefined,
 ): SectionHeading => ({
+  id: "direct-dependencies",
   title: "Direct dependencies over time",
   subtitle:
     "dependencies, devDependencies and optionalDependencies declared across all package.json files at each commit",

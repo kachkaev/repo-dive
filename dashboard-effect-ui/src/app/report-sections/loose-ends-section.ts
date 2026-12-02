@@ -106,6 +106,7 @@ const looseEndsChartOf = cachedBy((data: DashboardData) => {
 const looseEndsHeadingOf = (data: DashboardData): SectionHeading => {
   const drawnLooseEnds = drawnLooseEndsOf(data);
   return {
+    id: "loose-ends",
     title: "Loose ends",
     subtitle: [
       `${joinTerms(drawnLooseEnds.map((series) => series.term))} in the tree at each commit`,

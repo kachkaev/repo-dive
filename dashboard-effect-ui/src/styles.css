@@ -204,6 +204,15 @@ html {
   overflow-y: scroll;
 }
 
+/* Section anchor links glide to their heading rather than cut to it, so the
+   reader sees which way and how far the page moved. Kept for readers who
+   have not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   background: var(--surface-1);
   color: var(--text-primary);
