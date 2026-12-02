@@ -1,5 +1,23 @@
 # repo-dive
 
+## 0.22.0
+
+### Minor Changes
+
+- [#420](https://github.com/kachkaev/repo-dive/pull/420) [`a7590b5`](https://github.com/kachkaev/repo-dive/commit/a7590b579da55c510be53e4162c1c52d3591511a) - Make the Effect UI dashboard the default.
+  `repo-dive`, `repo-dive dashboard` and `repo-dive report` now serve and export the dashboard built with [Effect UI](https://ui.effect.website/), which replicates the React one.
+  The React dashboard stays as a fallback: pass `--ui react`, or `ui: react` to the GitHub Action, whose `ui` input now defaults to whatever the installed version does.
+  A workflow that pins the action to a ref from before this release and sets `ui: react` needs to move the ref to `@main` or `@v0.22.0` to keep React.
+
+### Patch Changes
+
+- [#421](https://github.com/kachkaev/repo-dive/pull/421) [`b561e2a`](https://github.com/kachkaev/repo-dive/commit/b561e2a130d173bf192c746781394a7e43d71c34) - Parse pnpm and Yarn lockfiles with Effect's YAML parser.
+  The `dependencies` collector now reads `pnpm-lock.yaml` and Yarn Berry's `yarn.lock` about ten times faster, with the same counts for lockfiles as the package managers write them, and the bundled CLI is 8% smaller without the `yaml` package.
+  A `pnpm-lock.yaml` that the parser cannot read, such as one with a committed merge conflict, is now skipped instead of being counted in part; commits that are already scanned keep their values.
+
+- [#419](https://github.com/kachkaev/repo-dive/pull/419) [`33327b5`](https://github.com/kachkaev/repo-dive/commit/33327b5f009cdd0efdd27d38d6f7b34f1ea16ee1) - Upgrade to Effect 4.2.
+  The CLI and the Effect UI dashboard are now built with `effect@4.2.0`, which ships Effect UI as `effect/ui`, so the dashboard no longer depends on pre-release snapshots of `@effect/ui`.
+
 ## 0.21.1
 
 ### Patch Changes
