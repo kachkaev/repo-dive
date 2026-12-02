@@ -5,11 +5,12 @@ description: Conventions for the dashboard's UI (the React dashboard in dashboar
 
 # Editing the dashboard UI
 
-The dashboard's interactive controls are canonical [shadcn](https://ui.shadcn.com) components built on `@base-ui/react`, living in [`dashboard/src/app/shared/@ui-primitive/`](../../../dashboard/src/app/shared/@ui-primitive).
+The React dashboard's interactive controls are canonical [shadcn](https://ui.shadcn.com) components built on `@base-ui/react`, living in [`dashboard/src/app/shared/@ui-primitive/`](../../../dashboard/src/app/shared/@ui-primitive).
 Reuse them (and the layout primitives) before hand-rolling anything; extend the set by porting more shadcn components the same way (see below).
 React-compiler rules live in [editing-react](../editing-react/SKILL.md); file placement in [fractal-tree-file-structure](../fractal-tree-file-structure/SKILL.md).
 
-The semantic color tokens and the interaction conventions below apply to the Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui) too, which is what `repo-dive` serves by default (React is the `--ui react` fallback) and copies `styles.css` verbatim and renders the same classes.
+The semantic color tokens and the interaction conventions below apply to the Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui) too, which copies `styles.css` verbatim and renders the same classes.
+That port is what `repo-dive` serves by default; the React dashboard is the fallback behind `--ui react`.
 Its primitives are `effect/ui/kit` components rather than Base UI ones: see [its README](../../../dashboard-effect-ui/README.md) for how they map.
 
 ## What already exists

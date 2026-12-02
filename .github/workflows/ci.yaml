@@ -44,13 +44,27 @@ jobs:
           upload-artifact: false
           report-path: smoke-test-report.html
 
-      - name: Verify the report
+      # A second run for the branch of the glue that passes --ui on
+      - name: Run the action with the React dashboard
+        id: action-react
+        uses: ./
+        with:
+          repo: analyzed
+          ui: react
+          cache: false
+          upload-artifact: false
+          report-path: smoke-test-report-react.html
+
+      - name: Verify the reports
         env:
           REPORT_PATH: ${{ steps.action.outputs.report-path }}
+          REACT_REPORT_PATH: ${{ steps.action-react.outputs.report-path }}
         run: |
-          test -s "$REPORT_PATH"
-          grep -q "<title>" "$REPORT_PATH"
-          du -h "$REPORT_PATH"
+          for report in "$REPORT_PATH" "$REACT_REPORT_PATH"; do
+            test -s "$report"
+            grep -q "<title>" "$report"
+            du -h "$report"
+          done
 
   checks:
     name: Run checks

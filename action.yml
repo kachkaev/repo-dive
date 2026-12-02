@@ -201,14 +201,17 @@ runs:
         REPORT_PATH: ${{ inputs.report-path }}
         UI: ${{ inputs.ui }}
       # The default leaves --ui out, so the installed version picks its own
-      # default dashboard and a pinned version from before the flag still runs
+      # default dashboard. Versions from before 0.21.0 have no --ui and only
+      # the React dashboard, so `react` leaves the flag out for them too
       run: |
         mkdir -p "$(dirname "$REPORT_PATH")"
-        if [ -z "$UI" ]; then
-          "$BIN" report --repo "$REPO" --out "$REPORT_PATH"
-        else
-          "$BIN" report --repo "$REPO" --out "$REPORT_PATH" --ui "$UI"
+        args=(report --repo "$REPO" --out "$REPORT_PATH")
+        if [ -n "$UI" ]; then
+          if [ "$UI" != "react" ] || [[ "$("$BIN" report --help)" == *"--ui"* ]]; then
+            args+=(--ui "$UI")
+          fi
         fi
+        "$BIN" "${args[@]}"
 
     - name: Add the report to the job summary
       shell: bash

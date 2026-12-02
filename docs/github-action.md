@@ -164,4 +164,7 @@ Two knobs pin what actually runs:
 - The action ref (`kachkaev/repo-dive@…`) pins the workflow glue — `@main` tracks the latest, release tags such as `@v0.10.0` and commit SHAs pin it.
 - The `version` input pins the CLI doing the analysis — the default `latest` picks up new collectors and charts as they ship, an exact version makes runs reproducible.
 
+The two meet in the `ui` input: the glue from before 0.22.0 treats `react` as the default and passes nothing on, so with `version: latest` it now gets the Effect UI dashboard.
+A workflow that sets `ui: react` needs the action at `@main`, or at `@v0.22.0` or a later tag.
+
 The catalog is versioned independently of both: bumping the CLI never discards collected snapshots, and a collector version bump invalidates only that collector's outputs.

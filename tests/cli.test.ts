@@ -804,14 +804,14 @@ test.skipIf(!dashboardBuilt || !reactDashboardBuilt).concurrent.each(
       ...commandCase,
       ...uiCase,
       // Ranges of their own, wide enough that concurrent runs rarely meet.
-      firstPort: 20_000 + (commandIndex * uiCases.length + uiIndex) * 5000,
+      firstPort: 20_000 + (commandIndex * uiCases.length + uiIndex) * 2000,
     })),
   ),
 )(
   "$command $label serves the $ui dashboard",
   async ({ indexFirst, firstPort, uiArgs, ui }) => {
     const repoPath = createFixtureRepo();
-    const port = firstPort + Math.floor(Math.random() * 5000);
+    const port = firstPort + Math.floor(Math.random() * 2000);
 
     try {
       if (indexFirst) {

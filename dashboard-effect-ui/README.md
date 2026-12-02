@@ -1,15 +1,16 @@
 # Effect UI dashboard
 
 The dashboard, built with [Effect UI](https://ui.effect.website/article.md), the Effect team's Elm-style UI framework.
-It is a port of the React dashboard in [`../dashboard`](../dashboard): it reads the same `dashboard.json` and aims to replicate the React dashboard's UX verbatim: the same layout, classes, interactions, hover cards, tooltips and keyboard behavior.
+It is a port of the React dashboard in [`../dashboard`](../dashboard).
+It reads the same `dashboard.json` and aims to replicate the React dashboard's UX verbatim: the same layout, classes, interactions, hover cards, tooltips and keyboard behavior.
 
 This build is the default since 0.22.0.
 React stays as a fallback: the CLI serves or exports it with `--ui react` on the bare pipeline, `dashboard` and `report`, and the GitHub Action takes `ui: react`.
-While both exist, a change to one dashboard is carried over to the other.
+While both exist, they are kept in step: a change made in one dashboard is carried over to the other.
 
 Every chart and section is ported (see the [checklist](#port-checklist)).
-This README is the guide to how the port is put together and how to carry a change to the React dashboard over to it.
-Read it with the React file you are changing open next to it.
+This README is the guide to how the port is put together and how to carry a change from one dashboard to the other.
+Read it with the React counterpart of the file you are changing open next to it.
 
 ## Ground rules
 
