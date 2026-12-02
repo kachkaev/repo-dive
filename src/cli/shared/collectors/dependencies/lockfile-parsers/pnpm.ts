@@ -1,7 +1,7 @@
 import { Predicate } from "effect";
-import { parseAllDocuments } from "yaml";
 
 import { countKeys } from "./shared/helpers.ts";
+import { parseYamlDocuments } from "./shared/parse-yaml-documents.ts";
 import type { LockfileParser, LockfileSummary } from "./shared/types.ts";
 
 const standardGroups = [
@@ -11,20 +11,20 @@ const standardGroups = [
 ] as const;
 
 /**
- * Parses a pnpm-lock.yaml (v9). The file can hold several YAML documents: pnpm
- * writes a separate one for the package manager it manages for itself
- * (`packageManagerDependencies`), which we skip so its platform binaries don't
- * masquerade as project dependencies. The resolved count comes from the real
- * lockfile document(s)' `packages` graph; the `importers` block is inspected
- * only to tell a real lockfile from pnpm's self-management document.
+ * Parses a pnpm-lock.yaml (lockfile version 5 and later). The file can hold
+ * several YAML documents: pnpm writes a separate one for the package manager
+ * it manages for itself (`packageManagerDependencies`), which we skip so its
+ * platform binaries don't masquerade as project dependencies. The resolved
+ * count comes from the real lockfile document(s)' `packages` graph; the
+ * `importers` block is inspected only to tell a real lockfile from pnpm's
+ * self-management document. A file with a document that cannot be read (a
+ * committed merge conflict, say) is skipped as a whole.
  */
 export const parsePnpmLockfile = (
   content: string,
 ): LockfileSummary | undefined => {
-  let documents;
-  try {
-    documents = parseAllDocuments(content);
-  } catch {
+  const documents = parseYamlDocuments(content);
+  if (documents === undefined) {
     return undefined;
   }
 
@@ -32,13 +32,7 @@ export const parsePnpmLockfile = (
   let resolvedCount = 0;
   let sawLockfile = false;
 
-  for (const document of documents) {
-    let root: unknown;
-    try {
-      root = document.toJS();
-    } catch {
-      continue;
-    }
+  for (const root of documents) {
     if (!Predicate.isObject(root)) {
       continue;
     }
