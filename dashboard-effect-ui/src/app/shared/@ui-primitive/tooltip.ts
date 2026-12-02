@@ -1,49 +1,49 @@
 /**
- * The dashboard's hover card for a single trigger, on `@effect/ui-kit`'s
+ * The dashboard's hover card for a single trigger, on `effect/ui/kit`'s
  * headless Tooltip — the counterpart of ../../../../dashboard's shadcn
  * Tooltip on Base UI, with the same muted card (surface-2 on a grid-line
  * border) and arrow, so every floating readout shares one appearance.
  *
- * ui-kit's Tooltip is controlled: the consumer owns `open` and stores what
+ * The kit's Tooltip is controlled: the consumer owns `open` and stores what
  * its `RequestedOpen` / `RequestedClose` events ask for. Base UI's is
  * uncontrolled by default, which is how the React dashboard uses it, so this
  * component holds `open` in its own Model and takes the trigger's and the
  * card's content as slots. A chart whose tooltip follows the hovered mark
  * keeps `open` (and what it describes) in its own Model instead and calls
- * ui-kit's Tooltip directly, with `anchor` — see the README.
+ * the kit's Tooltip directly, with `anchor` — see the README.
  *
  * Deviations from the React primitive:
  *
  * - A `<span>` wraps the trigger and the card: a view returns one node.
- * - The positioner and popup are `<div>`s, the only element ui-kit's parts
+ * - The positioner and popup are `<div>`s, the only element the kit's parts
  *   take, so a tooltip inside a `<p>` (the header's) nests a `<div>` there.
  *   The DOM is built directly, never parsed, so nothing moves.
- * - The trigger is a link with an `href`, or else a `<button>`: ui-kit's
+ * - The trigger is a link with an `href`, or else a `<button>`: the kit's
  *   trigger part accepts only those two. The React dashboard draws an inert
  *   trigger as a focusable `<span>`; the button is reset to look the same.
  * - The card is written next to its trigger instead of portaled to the
  *   body, so its positioner takes `topLayerResetClass` against the styles it
  *   would otherwise inherit from the trigger's surroundings.
  * - The card fades and scales in through `@starting-style` but closes at
- *   once: ui-kit hides the positioner (a manual popover) as soon as `open`
+ *   once: the kit hides the positioner (a manual popover) as soon as `open`
  *   turns false, so there is no exit transition to run.
  */
-import { UiSchema, type View } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { Tooltip as TooltipPrimitive } from "@effect/ui-kit";
 import { Schema } from "effect";
+import { UiSchema, type View } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Tooltip as TooltipPrimitive } from "effect/ui/kit";
 
 import { topLayerResetClass } from "./shared/top-layer-reset-class.ts";
 
-/** The parts of a ui-kit Tooltip that {@link TooltipContent} draws. */
+/** The parts of a kit Tooltip that {@link TooltipContent} draws. */
 type TooltipParts = Parameters<
   NonNullable<Parameters<typeof TooltipPrimitive>[1]["view"]>
 >[0];
 
 /**
- * The card and its arrow, for any ui-kit Tooltip — the one below, or a
+ * The card and its arrow, for any kit Tooltip — the one below, or a
  * chart's controlled tooltip. Base UI only pins the arrow along the popup's
- * edge and ui-kit does the same (an inline `left` or `top`); nudging it out
+ * edge and the kit does the same (an inline `left` or `top`); nudging it out
  * of the popup, and turning it to face away, is the styling layer's job. The
  * arrow overlaps the popup by 1px so its fill covers the popup's border where
  * they meet, and only the sloped edges carry a stroke — the border appears to
@@ -51,7 +51,7 @@ type TooltipParts = Parameters<
  *
  * `arrow: false` drops the arrow, for a tooltip that tracks a moving anchor
  * and would rather not point at anything, as the React `TooltipContent`'s
- * prop does. React's `anchor` prop has no counterpart here: with ui-kit it
+ * prop does. React's `anchor` prop has no counterpart here: with the kit it
  * is a prop of the Tooltip itself (`anchor`: the id of the element to place
  * the card against), not of its content.
  */

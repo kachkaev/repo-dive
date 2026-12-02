@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 // cspell:ignore linepath -- the class visx gives its LinePath
-import { HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 
 import { Tooltip, TooltipEvents } from "./shared/@ui-primitive/tooltip.ts";
 import { cn } from "./shared/cn.ts";

@@ -1,25 +1,25 @@
 /**
- * The dashboard's scroll area, drawn from the parts of `@effect/ui-kit`'s
+ * The dashboard's scroll area, drawn from the parts of `effect/ui/kit`'s
  * headless ScrollArea — the counterpart of ../../../../dashboard's shadcn
  * ScrollArea on Base UI, with the same classes and `data-slot` attributes,
- * and both scrollbars drawn from the root: ui-kit, like Base UI, leaves out
+ * and both scrollbars drawn from the root: the kit, like Base UI, leaves out
  * a scrollbar whose axis does not overflow, so a consumer never wires one up.
  *
  * Deviations from the React primitive:
  *
- * - ui-kit observes a content element inside the viewport to notice its
+ * - The kit observes a content element inside the viewport to notice its
  *   content resizing, where Base UI's viewport holds the children directly.
  *   The consumer's own outermost element is that content
  *   (`contentClass`), so the tree stays the same and that element gains
- *   ui-kit's `role="presentation"`, its data attributes and an inline
+ *   the kit's `role="presentation"`, its data attributes and an inline
  *   `min-width: fit-content`.
- * - The native scrollbars are hidden by ui-kit's inline
+ * - The native scrollbars are hidden by the kit's inline
  *   `scrollbar-width: none` rather than Base UI's injected
  *   `base-ui-disable-scrollbar` class.
  */
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
-import { ScrollArea as ScrollAreaPrimitive } from "@effect/ui-kit";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import { ScrollArea as ScrollAreaPrimitive } from "effect/ui/kit";
 
 type ScrollAreaParts = Parameters<
   NonNullable<Parameters<typeof ScrollAreaPrimitive>[1]["view"]>

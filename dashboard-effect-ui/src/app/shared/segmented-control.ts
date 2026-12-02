@@ -1,6 +1,6 @@
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
-import { ToggleGroup } from "@effect/ui-kit";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import { ToggleGroup } from "effect/ui/kit";
 
 import {
   ToggleGroupItemButton,
@@ -18,7 +18,7 @@ export type SegmentedControlOption<Value extends string, M> = {
 
 /**
  * A single-select control — the pattern every chart's above-the-frame controls
- * share. A view function over ui-kit's ToggleGroup (joined outline look, xs
+ * share. A view function over the kit's ToggleGroup (joined outline look, xs
  * size) that keeps exactly one option pressed and adds per-option disabling
  * with an explanatory tooltip.
  *
@@ -80,7 +80,7 @@ export const SegmentedControl = <M, Value extends string>(
                 value: option.value,
               })
               // Base UI writes `aria-disabled` on every toggle in a group,
-              // "false" included; ui-kit's item part never sets it.
+              // "false" included; the kit's item part never sets it.
               .attr(
                 "aria-disabled",
                 option.disabled === true ? "true" : "false",

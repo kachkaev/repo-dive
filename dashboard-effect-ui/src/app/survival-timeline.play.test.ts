@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost } from "@effect/ui/testing";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
 import { cn } from "./shared/cn.ts";
 import { SurvivalTimeline } from "./survival-timeline.ts";
@@ -39,15 +39,14 @@ const yearLegend = Locator.attr(
 );
 
 /** A "View data" column header, closed `<details>` or not. */
-const tableHeader = (name: string): Locator.Locator => ({
-  description: `table header "${name}"`,
-  all: (root) =>
+const tableHeader = (name: string) =>
+  Locator.make(`table header "${name}"`, (root) =>
     Locator.elements(root).filter(
       (node) =>
         Locator.tag("th").all(node).includes(node) &&
         Locator.textOf(node) === name,
     ),
-});
+  );
 
 it.effect("switches the split and the shading, legend and table along", () =>
   Effect.gen(function* () {

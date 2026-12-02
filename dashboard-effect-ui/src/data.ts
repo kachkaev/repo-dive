@@ -1,5 +1,5 @@
-import { Query } from "@effect/ui";
 import { Effect, Predicate, Schema } from "effect";
+import { Query } from "effect/ui";
 
 /**
  * Rows carry whichever of a commit's two dates their chart is shaped for.

@@ -1,6 +1,6 @@
-import { Subscription, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { Schema, Stream } from "effect";
+import { Subscription, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { type DashboardData, DashboardDataSchema } from "../data.ts";
 import { churnPerMonthSectionOf } from "./report-sections/churn-per-month-section.ts";

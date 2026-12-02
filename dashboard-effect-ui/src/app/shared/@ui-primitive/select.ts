@@ -1,27 +1,27 @@
 /**
  * The markup of the dashboard's dropdown, drawn from the parts of
- * `@effect/ui-kit`'s headless Select — the counterpart of
+ * `effect/ui/kit`'s headless Select — the counterpart of
  * ../../../../dashboard's shadcn Select on Base UI, with the same classes,
  * data slots and icons, so both dashboards render the same trigger and popup.
  *
- * ui-kit's Select is controlled (the consumer owns `open` and `value`), so
+ * The kit's Select is controlled (the consumer owns `open` and `value`), so
  * this module only draws: the component that calls it keeps `open` in its
  * Model (see `report-sections/history-range-select.ts`).
  *
  * Deviations from the React primitive: only the `xs` trigger size exists
  * (the only one the dashboard draws), the popup always sits below the trigger
  * (`alignItemWithTrigger: false`, as the React primitive defaults to), and
- * the positioner and backdrop take `topLayerResetClass`, since ui-kit places
+ * the positioner and backdrop take `topLayerResetClass`, since the kit places
  * them in the top layer where the view writes them instead of in a portal.
  */
-import type { Html } from "@effect/ui/html";
-import type { makeSelect } from "@effect/ui-kit";
+import type { Html } from "effect/ui/html";
+import type { makeSelect } from "effect/ui/kit";
 
 import { cn } from "../cn.ts";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "../icons.ts";
 import { topLayerResetClass } from "./shared/top-layer-reset-class.ts";
 
-/** The parts of a ui-kit Select made by `makeSelect` for values of type `V`. */
+/** The parts of a kit Select made by `makeSelect` for values of type `V`. */
 type SelectParts<V extends string> = Parameters<
   NonNullable<Parameters<ReturnType<typeof makeSelect<V>>>[1]["view"]>
 >[0];

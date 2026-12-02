@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 
 import { Tooltip } from "./@ui-primitive/tooltip.ts";
 import { cn } from "./cn.ts";

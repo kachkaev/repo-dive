@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
-import { ToggleGroup, ToggleGroupEvents } from "@effect/ui-kit";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { ToggleGroup, ToggleGroupEvents } from "effect/ui/kit";
+import { Locator } from "effect/ui/testing";
 
 import { dashboardDataOf } from "../shared/dashboard-data-fixture.ts";
 import { CommitsPerMonthSection } from "./commits-per-month-section.ts";
@@ -19,7 +19,7 @@ it.effect("presses the kind filter option the user picks", () =>
       data: dashboardDataOf(),
     });
     s.expect(option("all")).toHaveAttribute("aria-pressed", "true");
-    // A scene runs this component's update, not ui-kit's ToggleGroup's, so
+    // A scene runs this component's update, not the kit's ToggleGroup's, so
     // it stands in for the click with the event the group would emit.
     s.childEmit(
       ToggleGroup,

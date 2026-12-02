@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 type IconOptions = {
   /** The classes the React call site passes as `className`. */

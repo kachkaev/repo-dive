@@ -1,12 +1,12 @@
-import { Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { Story } from "effect/ui/testing";
 
 import { Tooltip, TooltipEvents, TooltipMessage } from "./tooltip.ts";
 
 const props = { delay: 400, pressed: true, triggerClass: "" };
 
-it.effect("opens and closes as ui-kit's tooltip asks", () =>
+it.effect("opens and closes as the kit's tooltip asks", () =>
   Effect.gen(function* () {
     const s = yield* Story.make(Tooltip, props);
     expect(s.model.open).toBe(false);

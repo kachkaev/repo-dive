@@ -1,7 +1,7 @@
-import { Component, Head } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Component, Head } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { ReportHeader } from "./app/report-header.ts";
 import { ReportSections } from "./app/report-sections.ts";

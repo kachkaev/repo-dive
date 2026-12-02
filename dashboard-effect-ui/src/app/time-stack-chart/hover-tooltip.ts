@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import { cn } from "../shared/cn.ts";
 import { formatMonth, formatPercent } from "../shared/format.ts";

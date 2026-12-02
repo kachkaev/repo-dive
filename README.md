@@ -42,7 +42,7 @@ Live dashboards for a few popular repositories, produced by running the tool on 
 Each one is a single self-contained HTML file exported with `repo-dive report` and redeployed weekly by [a scheduled workflow](.github/workflows/examples.yaml) — see [examples](examples/README.md) for how they are defined.
 
 > [!NOTE]
-> We are experimenting with a port of the dashboard to [Effect UI](https://github.com/Effect-TS/ui).
+> We are experimenting with a port of the dashboard to [Effect UI](https://ui.effect.website/).
 > The same examples are also available with it: [curl](https://kachkaev.github.io/repo-dive/examples/curl/effect-ui/), [effect](https://kachkaev.github.io/repo-dive/examples/effect/effect-ui/), [ollama](https://kachkaev.github.io/repo-dive/examples/ollama/effect-ui/), [prettier](https://kachkaev.github.io/repo-dive/examples/prettier/effect-ui/), [react](https://kachkaev.github.io/repo-dive/examples/react/effect-ui/), [transformers](https://kachkaev.github.io/repo-dive/examples/transformers/effect-ui/), [vite](https://kachkaev.github.io/repo-dive/examples/vite/effect-ui/).
 
 ## Usage
@@ -84,7 +84,7 @@ The catalog hides itself from git, but other tools that walk the repository (pre
 
 `index` normalizes raw snapshots into `.repo-dive/index/metrics.sqlite` — a facts-by-categories cube, rebuildable at any time — plus `dashboard.json`.
 `dashboard` then serves a local React app with interactive charts: languages over time, file counts over time, a split of both by file purpose (production, tests, docs, …), a GitHub-style commit calendar, monthly commits with AI-assisted share, churn, lint-suppression trends, dependency counts over time, code survival by cohort and author, and more.
-Pass `--ui effect` to `dashboard`, `report` or the bare pipeline for an experimental port of the same dashboard to [Effect UI](https://github.com/Effect-TS/ui).
+Pass `--ui effect` to `dashboard`, `report` or the bare pipeline for an experimental port of the same dashboard to [Effect UI](https://ui.effect.website/).
 
 ## Configuration
 

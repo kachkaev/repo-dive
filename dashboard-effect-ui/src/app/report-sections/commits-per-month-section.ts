@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { type DashboardData, DashboardDataSchema } from "../../data.ts";
 import { cachedBy } from "../shared/cached-by.ts";

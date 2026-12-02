@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 /**
  * The dashed cursor line every time chart shares. Drawn as its own 1px-wide

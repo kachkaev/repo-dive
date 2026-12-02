@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import type { DashboardData } from "../data.ts";
 import { cachedBy } from "./shared/cached-by.ts";

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
-import { ToggleGroup, ToggleGroupEvents } from "@effect/ui-kit";
 import { it } from "@effect/vitest";
 import { Effect } from "effect";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { ToggleGroup, ToggleGroupEvents } from "effect/ui/kit";
+import { Locator } from "effect/ui/testing";
 
 import { dashboardDataOf } from "../shared/dashboard-data-fixture.ts";
 import { ContributorsSection } from "./contributors-section.ts";
@@ -44,7 +44,7 @@ it.effect("narrows the bars, not the table, to the kind picked", () =>
       data: dashboardDataOf(),
       maxContributorsInCharts: 10,
     });
-    // A scene runs this component's update, not ui-kit's ToggleGroup's, so
+    // A scene runs this component's update, not the kit's ToggleGroup's, so
     // it stands in for the click with the event the group would emit.
     s.childEmit(
       ToggleGroup,

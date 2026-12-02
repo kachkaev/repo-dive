@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { Tooltip as TooltipPrimitive } from "@effect/ui-kit";
 import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Tooltip as TooltipPrimitive } from "effect/ui/kit";
 
 import {
   calendarOf,

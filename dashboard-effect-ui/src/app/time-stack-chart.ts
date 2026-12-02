@@ -1,6 +1,6 @@
-import { Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import { Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { AxisBottom, AxisLeft } from "./shared/axes.ts";
 import { cachedBy } from "./shared/cached-by.ts";

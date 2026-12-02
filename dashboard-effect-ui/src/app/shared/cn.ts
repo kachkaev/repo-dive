@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 
 /**
  * Joins class strings with one space, dropping `false`, `null`, `undefined`

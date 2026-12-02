@@ -1,6 +1,6 @@
-import { Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { Story } from "effect/ui/testing";
 
 import {
   SurvivalTimeline,

@@ -1,12 +1,12 @@
-import { UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { makeSelect } from "@effect/ui-kit";
 import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { makeSelect } from "effect/ui/kit";
 
 import { SelectView } from "../shared/@ui-primitive/select.ts";
 import { HistoryRangeSchema } from "../shared/history-range-schema.ts";
 
-/** ui-kit's Select, typed for history ranges: its `Picked` carries one. */
+/** The kit's Select, typed for history ranges: its `Picked` carries one. */
 const Select = makeSelect({ value: HistoryRangeSchema });
 
 export const HistoryRangeSelectMessage = UiSchema.TaggedEnum({
@@ -22,7 +22,7 @@ export const HistoryRangeSelectEvents = UiSchema.TaggedEnum({
 
 /**
  * A dropdown of history ranges, sized for a section's control row. A
- * component rather than a view function because ui-kit's Select is
+ * component rather than a view function because the kit's Select is
  * controlled: someone has to own whether the popup is open, and that is
  * nobody's business but the select's. The range itself stays with the
  * section, which passes it in as `value` and hears `Picked`.

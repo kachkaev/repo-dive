@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { Mount, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
+import { Mount, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 
 import { eventually } from "./eventually.ts";
 import { TrackPointer } from "./track-pointer.ts";

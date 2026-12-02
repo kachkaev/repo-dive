@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { BrowserHost } from "@effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { BrowserHost } from "effect/ui/html";
 import { afterEach, vi } from "vitest";
 
 import { eventually } from "./shared/eventually.ts";

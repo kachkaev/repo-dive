@@ -23,9 +23,9 @@ Read it with the React file you are changing open next to it.
   Every class string is linted, and options that carry classes are named `class` or `…Class` after `.class(…)`: see "Class strings are linted" in that skill.
 - **Replicate first, improve later.**
   When Effect UI cannot reproduce a React behavior exactly, say so in a comment next to the code and add it to [Deviations](#deviations-from-the-react-dashboard).
-- `@effect/ui` and `@effect/ui-kit` are not on npm yet: both are installed from pkg.pr.new snapshots pinned to one Effect-TS/ui commit (see `package.json`), tracked in [#393](https://github.com/kachkaev/repo-dive/issues/393).
-  Bump both URLs together.
-- Read the docs that ship with the installed version, not the web: `node_modules/@effect/ui/AGENTS.md`, the runnable examples in `node_modules/@effect/ui/ai-docs/src/10_ui/`, and the JSDoc of `node_modules/@effect/ui-kit/src/*.ts`.
+- Effect UI ships inside the `effect` package since 4.2 as `effect/ui`, `effect/ui/html` and `effect/ui/kit`, so its version is Effect's.
+  Every `effect/ui` module is marked `@stability unstable`, so its API can change with any `effect` bump.
+- Read the docs that ship with the installed version, not the web: "Building user interfaces with `effect/ui`" in `node_modules/effect/AGENTS.md`, the guides and runnable examples it links to in `node_modules/effect/ai-docs/src/90_ui/`, and the JSDoc of `node_modules/effect/src/ui/kit/*.ts`.
 
 ## Running it
 
@@ -53,7 +53,7 @@ src/
     ├── report-sections.ts          # the list of sections, revealed one per frame
     ├── report-sections/
     │   ├── <name>-section.ts       # one file per section: heading, controls, chart call
-    │   ├── history-range-select.ts # ui-kit Select over the history ranges
+    │   ├── history-range-select.ts # the kit's Select over the history ranges
     │   ├── frame-ticks.ts          # the reveal's clock: animation frames, or a task loop while hidden or stalled
     │   ├── contributors-in-range.ts (+ test, copied)
     │   └── shared/                 # what several sections share: ReportSection, ranges, kinds, monthly buckets, decimate
@@ -65,7 +65,7 @@ src/
     ├── survival-timeline.ts (+ survival-timeline/)  # SurvivalTimeline on TimeSeriesChart, with its controls
     ├── lines-timeline.ts, files-timeline.ts         # SurvivalTimeline for lines of code and number of files
     └── shared/
-        ├── @ui-primitive/          # tooltip, select, toggle-group, scroll-area: ui-kit parts with the shadcn classes; shared/top-layer-reset-class.ts
+        ├── @ui-primitive/          # tooltip, select, toggle-group, scroll-area: kit parts with the shadcn classes; shared/top-layer-reset-class.ts
         ├── primitives.ts           # Section, SectionSkeleton, StatTile, DataTable
         ├── cn.ts                   # cn: joins class strings (no tailwind-merge) so the linter sees them
         ├── cached-by.ts            # cachedBy: derived data cached per key object (+ further arguments), one slot per key
@@ -133,7 +133,7 @@ export const DivergingBars = Html.component({
 
 - **Props** are what the section passes in; **Model** is what only the chart knows (its width, the hovered point, hidden legend entries).
   Mirror the React `useState` calls in the Model, and the React props in the props Schema.
-- **Messages** are facts in the past tense, named the way `@effect/ui` names them (`MovedPointer`, `ClickedLegendItem`, `ChangedWidth`), never instructions (`SetHover`); see "Naming" in `@effect/ui`'s `AGENTS.md`.
+- **Messages** are facts in the past tense, named the way `effect/ui` names them (`MovedPointer`, `ClickedLegendItem`, `ChangedWidth`), never instructions (`SetHover`); see "Naming messages, events, Commands and mounts" in `node_modules/effect/ai-docs/src/90_ui/01_basics/`.
 - Derive everything else in `view` from props and Model, as the React component derives it on every render.
   Effect UI has no `useMemo`: wrap expensive, rarely changing subtrees (the marks of a dense series, a "View data" table) in `h.lazy(fn, firstArg, ...args)`, which rebuilds only when an argument changes by `===`.
   Keep hover-dependent drawing (crosshair, hover card) outside those lazy subtrees.
@@ -230,44 +230,44 @@ Like React's `onMouseEnter`, they don't tell a tap from a mouse; check the paylo
 
 - **A tooltip on one trigger** (a link, a button, a legend item) uses `Tooltip` from `shared/@ui-primitive/tooltip.ts`: a component that owns its open state, takes the trigger's and the card's content as slots, and draws the React dashboard's card and arrow.
   See `report-header.ts`.
-- **A tooltip that follows the hovered mark** (the calendar's day cells) is controlled by the chart: keep `open` and the hovered item in the chart's Model, give the hovered element an `id`, and call `@effect/ui-kit`'s `Tooltip` directly with `props: { open, anchor: thatId, … }` and its `RequestedOpen` / `RequestedClose` events mapped to the chart's messages.
-  Draw its positioner and popup with `TooltipContent(h, tooltip, content, { arrow: false })` from `tooltip.ts`, the counterpart of the React `TooltipContent` (`activity-calendar.tsx` passes `arrow={false}`); React's `anchor` is the ui-kit Tooltip's own `anchor` prop here.
-- `@effect/ui-kit` places popups in the top layer as manual popovers, not in a portal: a popup inherits text styles from where it is written.
+- **A tooltip that follows the hovered mark** (the calendar's day cells) is controlled by the chart: keep `open` and the hovered item in the chart's Model, give the hovered element an `id`, and call `effect/ui/kit`'s `Tooltip` directly with `props: { open, anchor: thatId, … }` and its `RequestedOpen` / `RequestedClose` events mapped to the chart's messages.
+  Draw its positioner and popup with `TooltipContent(h, tooltip, content, { arrow: false })` from `tooltip.ts`, the counterpart of the React `TooltipContent` (`activity-calendar.tsx` passes `arrow={false}`); React's `anchor` is the kit Tooltip's own `anchor` prop here.
+- `effect/ui/kit` places popups in the top layer as manual popovers, not in a portal: a popup inherits text styles from where it is written.
   Give every positioner and backdrop `topLayerResetClass` from `shared/@ui-primitive/shared/top-layer-reset-class.ts`, which undoes the browser's popover box and the inherited styles a portal on `<body>` would not carry.
 - The native `title` attribute stays a native `title`, as in React (`bar-list.ts`, disabled segmented options).
 
 ### Controls and other primitives
 
-| React (`../dashboard/src/app/shared`)      | Effect UI (`src/app/shared`)                                                                                 |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `@ui-primitive/tooltip.tsx` (Base UI)      | `@ui-primitive/tooltip.ts` on ui-kit `Tooltip`                                                               |
-| `@ui-primitive/select.tsx` (Base UI)       | `@ui-primitive/select.ts` (markup) on ui-kit `Select`; `report-sections/history-range-select.ts` owns `open` |
-| `@ui-primitive/toggle-group.tsx` (Base UI) | `@ui-primitive/toggle-group.ts` (markup) on ui-kit `ToggleGroup`                                             |
-| `@ui-primitive/scroll-area.tsx` (Base UI)  | `@ui-primitive/scroll-area.ts` (markup) on ui-kit `ScrollArea`                                               |
-| `segmented-control.tsx`                    | `segmented-control.ts` (`SegmentedControl`, `PercentControl`)                                                |
-| `contributor-kinds.tsx`                    | `contributor-kinds.ts`, in full                                                                              |
-| `primitives.tsx`                           | `primitives.ts`, in full; `Legend` items with toggles are `Tooltip` children keyed by label                  |
-| `crosshair-line.tsx`                       | `crosshair-line.ts`, taking the x scale as a plain function                                                  |
-| `stale-overlay.tsx`                        | not needed: Effect UI renders synchronously, so there is no stale render to dim                              |
-| `lucide-react` icons                       | `icons.ts`, the icon paths copied with lucide-react's attributes                                             |
-| `use-measure.ts`                           | `measure-width.ts`                                                                                           |
+| React (`../dashboard/src/app/shared`)      | Effect UI (`src/app/shared`)                                                                                    |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `@ui-primitive/tooltip.tsx` (Base UI)      | `@ui-primitive/tooltip.ts` on the kit's `Tooltip`                                                               |
+| `@ui-primitive/select.tsx` (Base UI)       | `@ui-primitive/select.ts` (markup) on the kit's `Select`; `report-sections/history-range-select.ts` owns `open` |
+| `@ui-primitive/toggle-group.tsx` (Base UI) | `@ui-primitive/toggle-group.ts` (markup) on the kit's `ToggleGroup`                                             |
+| `@ui-primitive/scroll-area.tsx` (Base UI)  | `@ui-primitive/scroll-area.ts` (markup) on the kit's `ScrollArea`                                               |
+| `segmented-control.tsx`                    | `segmented-control.ts` (`SegmentedControl`, `PercentControl`)                                                   |
+| `contributor-kinds.tsx`                    | `contributor-kinds.ts`, in full                                                                                 |
+| `primitives.tsx`                           | `primitives.ts`, in full; `Legend` items with toggles are `Tooltip` children keyed by label                     |
+| `crosshair-line.tsx`                       | `crosshair-line.ts`, taking the x scale as a plain function                                                     |
+| `stale-overlay.tsx`                        | not needed: Effect UI renders synchronously, so there is no stale render to dim                                 |
+| `lucide-react` icons                       | `icons.ts`, the icon paths copied with lucide-react's attributes                                                |
+| `use-measure.ts`                           | `measure-width.ts`                                                                                              |
 
-ui-kit components are headless and mostly controlled: the consumer owns `open` and `value` and maps their `Requested*` / `Picked` / `Toggled` events to its own messages.
+Kit components are headless and mostly controlled: the consumer owns `open` and `value` and maps their `Requested*` / `Picked` / `Toggled` events to its own messages.
 Draw each part with the classes and `data-slot` attributes the React primitive renders.
-A component that owns nothing but an open state the caller never needs (a select's popup, a tooltip) wraps the ui-kit component once, as `HistoryRangeSelect` and `Tooltip` do.
+A component that owns nothing but an open state the caller never needs (a select's popup, a tooltip) wraps the kit component once, as `HistoryRangeSelect` and `Tooltip` do.
 Several headless children in one component need distinct `key`s.
 
 ### Testing
 
 Tests sit next to what they test, as `*.test.ts`, and run with the rest of the repo's in `pnpm test` (Vitest, with `it.effect` from `@effect/vitest`).
 
-- **Logic** goes in a `Story` from `@effect/ui/testing`: `Story.make(Component, props)` runs `init`, `s.send(message)` runs `update`, and `s.model`, `s.subscriptions` (by key) and `s.emitted(event)` say what happened.
+- **Logic** goes in a `Story` from `effect/ui/testing`: `Story.make(Component, props)` runs `init`, `s.send(message)` runs `update`, and `s.model`, `s.subscriptions` (by key) and `s.emitted(event)` say what happened.
   Nothing runs: no host, no Subscriptions, no Commands, and no DOM is needed.
   The test fails at the end if an event was emitted that it didn't acknowledge with `s.emitted`, so a story that sends messages and acknowledges nothing proves that none emitted.
   See `history-range-select.test.ts`, `report-sections.test.ts` and `commits-per-month-section.test.ts`.
 - **What the view shows** for a message goes in a `Scene`: `commits-per-month-section.scene.test.ts` checks that the kind filter presses the option picked.
-  A scene runs only the component under test, so a click on a ui-kit child (a toggle group's button) does nothing there: stand in for the child with `s.childEmit(ToggleGroup, key, event)`, or use an `HtmlPlay` to run the whole tree.
-- **What the user sees and does** goes in an `HtmlScene` from `@effect/ui/html/testing` (clicks, typing, locators, `expectMount`), and **mounts and other DOM code** in a real `BrowserHost.mountEffect` under `// @vitest-environment happy-dom` with `it.live` (see `measure-width.test.ts` and `track-pointer.test.ts`).
+  A scene runs only the component under test, so a click on a kit child (a toggle group's button) does nothing there: stand in for the child with `s.childEmit(ToggleGroup, key, event)`, or use an `HtmlPlay` to run the whole tree.
+- **What the user sees and does** goes in an `HtmlScene` from `effect/ui/html/testing` (clicks, typing, locators, `expectMount`), and **mounts and other DOM code** in a real `BrowserHost.mountEffect` under `// @vitest-environment happy-dom` with `it.live` (see `measure-width.test.ts` and `track-pointer.test.ts`).
   A stream that calls browser APIs directly runs on its own with those APIs stubbed through `vi.stubGlobal`, as in `frame-ticks.test.ts`.
   happy-dom lays nothing out: stub what the browser would measure.
 - Build test data with `dashboardDataOf()` from `shared/dashboard-data-fixture.ts`, overriding what the section under test needs.
@@ -323,22 +323,22 @@ The charts, one PR each after the scaffold (#394):
 - **Inline percentages.**
   Effect UI writes inline styles as a `style` attribute where React sets them through the CSS object model, and Chrome keeps a percentage such as a contributor bar's width at a slightly different precision on the two paths, so bar tips can differ by a few anti-aliased pixels.
 - **Calendar day ids.**
-  ui-kit's Tooltip anchors to an element id where Base UI takes the element, so every day's hover target carries an `id`, `calendar-<hash>-<date>`, the hash a short digest of the calendar's `h.id`.
+  The kit's Tooltip anchors to an element id where Base UI takes the element, so every day's hover target carries an `id`, `calendar-<hash>-<date>`, the hash a short digest of the calendar's `h.id`.
 - **Scroll area content.**
-  ui-kit's ScrollArea observes a content element inside the viewport, so the calendar's own `mx-auto flex w-max …` div gains `role="presentation"`, ui-kit's data attributes and an inline `min-width: fit-content`.
-  The native scrollbars are hidden by ui-kit's inline `scrollbar-width: none` rather than Base UI's `base-ui-disable-scrollbar` class, and the scrollbar's inline `inset-inline-end` falls back to `0px` where Base UI's has no fallback.
+  The kit's ScrollArea observes a content element inside the viewport, so the calendar's own `mx-auto flex w-max …` div gains `role="presentation"`, the kit's data attributes and an inline `min-width: fit-content`.
+  The native scrollbars are hidden by the kit's inline `scrollbar-width: none` rather than Base UI's `base-ui-disable-scrollbar` class, and the scrollbar's inline `inset-inline-end` falls back to `0px` where Base UI's has no fallback.
 - **Tooltip triggers.**
-  ui-kit's trigger part takes only `<button>` and `<a href>`, so the header's link-less dates are buttons styled like the React `<span tabIndex={0}>`.
+  The kit's trigger part takes only `<button>` and `<a href>`, so the header's link-less dates are buttons styled like the React `<span tabIndex={0}>`.
 - **Tooltip positioners are `<div>`s.**
-  ui-kit's positioner and popup parts take only `<div>`, so a tooltip written inside a paragraph (the header's) puts a `<div>` inside a `<p>`.
+  The kit's positioner and popup parts take only `<div>`, so a tooltip written inside a paragraph (the header's) puts a `<div>` inside a `<p>`.
   The page builds its DOM directly rather than parsing HTML, so nothing moves, and the positioner is hidden or in the top layer.
 - **Tooltip exit.**
-  The card fades and scales in through `@starting-style`, but closes at once: ui-kit's Tooltip hides its popover as soon as `open` turns false and has no `holdExit` for an exit transition.
+  The card fades and scales in through `@starting-style`, but closes at once: the kit's Tooltip hides its popover as soon as `open` turns false and has no `holdExit` for an exit transition.
 - **Popover placement.**
-  ui-kit writes the tooltip and select positioners next to their triggers in the top layer instead of in a portal on `<body>`; `topLayerResetClass` undoes what they would inherit there.
+  The kit writes the tooltip and select positioners next to their triggers in the top layer instead of in a portal on `<body>`; `topLayerResetClass` undoes what they would inherit there.
   It also places them at fractional pixels where Base UI rounds them, so a card (the calendar's day card, say) can sit half a pixel off.
 - **Select internals.**
-  Base UI writes a hidden `<input>` after the trigger for forms, a redundant `tabindex="0"` on the trigger button, `data-base-ui-focusable` on the popup and its `base-ui-disable-scrollbar` class on the list (which does nothing there: the popup is what scrolls); ui-kit writes none of these, and marks the value span and each option's text with `data-select-value` and `data-select-item-text` instead.
+  Base UI writes a hidden `<input>` after the trigger for forms, a redundant `tabindex="0"` on the trigger button, `data-base-ui-focusable` on the popup and its `base-ui-disable-scrollbar` class on the list (which does nothing there: the popup is what scrolls); the kit writes none of these, and marks the value span and each option's text with `data-select-value` and `data-select-item-text` instead.
 - **Select highlight.**
-  The highlighted option follows the pointer from option to option, as Base UI's does, but ui-kit highlights an option only as the pointer enters it.
+  The highlighted option follows the pointer from option to option, as Base UI's does, but the kit highlights an option only as the pointer enters it.
   With the pointer resting on an option, ArrowDown moves the highlight to the next one and leaves it there while the pointer moves within the first; Base UI keeps the highlight on the option under the pointer.
