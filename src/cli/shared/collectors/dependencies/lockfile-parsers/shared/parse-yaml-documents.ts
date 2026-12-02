@@ -40,7 +40,8 @@ export const parseYamlDocuments = (
   if (Result.isSuccess(documents)) {
     return documents.success;
   }
-  return content.includes("? ")
-    ? Result.getOrUndefined(Yaml.parseAll(withImplicitKeys(content)))
-    : undefined;
+  const rewritten = withImplicitKeys(content);
+  return rewritten === content
+    ? undefined
+    : Result.getOrUndefined(Yaml.parseAll(rewritten));
 };

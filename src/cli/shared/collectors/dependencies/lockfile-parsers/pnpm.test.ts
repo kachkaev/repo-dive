@@ -94,7 +94,7 @@ test("parsePnpmLockfile returns undefined for non-lockfile content", () => {
   expect(parsePnpmLockfile("just a string")).toBeUndefined();
 });
 
-test("parsePnpmLockfile reads a version 5 lockfile as pnpm wrote it", () => {
+test("parsePnpmLockfile reads a version 5 lockfile in pnpm's layout", () => {
   const summary = parsePnpmLockfile(
     [
       "lockfileVersion: 5.4",
@@ -293,17 +293,23 @@ test("parsePnpmLockfile skips a lockfile with a merge conflict", () => {
     parsePnpmLockfile(
       [
         "lockfileVersion: '9.0'",
+        "",
         "importers:",
+        "",
         "  .:",
         "    dependencies:",
+        "      a:",
+        "        specifier: ^1.0.0",
         "<<<<<<< HEAD",
-        "      a: { specifier: ^1.0.0, version: 1.0.0 }",
+        "        version: 1.0.0",
         "=======",
-        "      a: { specifier: ^1.0.1, version: 1.0.1 }",
+        "        version: 1.0.1",
         ">>>>>>> other",
+        "",
         "packages:",
+        "",
         "  a@1.0.0:",
-        "    resolution: { integrity: sha512-a }",
+        "    resolution: {integrity: sha512-a}",
         "",
       ].join("\n"),
     ),

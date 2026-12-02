@@ -14,11 +14,11 @@ const standardGroups = [
  * Parses a pnpm-lock.yaml (lockfile version 5 and later). The file can hold
  * several YAML documents: pnpm writes a separate one for the package manager
  * it manages for itself (`packageManagerDependencies`), which we skip so its
- * platform binaries don't masquerade as project dependencies. The resolved count comes from the real
- * lockfile document(s)' `packages` graph; the `importers` block is inspected
- * only to tell a real lockfile from pnpm's self-management document. A file
- * with a document that cannot be read (a committed merge conflict, say) is
- * skipped as a whole.
+ * platform binaries don't masquerade as project dependencies. The resolved
+ * count comes from the real lockfile document(s)' `packages` graph; the
+ * `importers` block is inspected only to tell a real lockfile from pnpm's
+ * self-management document. A file with a document that cannot be read (a
+ * committed merge conflict, say) is skipped as a whole.
  */
 export const parsePnpmLockfile = (
   content: string,
