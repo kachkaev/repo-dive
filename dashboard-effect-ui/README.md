@@ -10,7 +10,7 @@ While both exist, they are kept in step: a change made in one dashboard is carri
 
 Every chart and section is ported (see the [checklist](#port-checklist)).
 This README is the guide to how the port is put together and how to carry a change from one dashboard to the other.
-Read it with the React counterpart of the file you are changing open next to it.
+Read it with the other dashboard's counterpart of the file you are changing open next to it.
 
 ## Ground rules
 
