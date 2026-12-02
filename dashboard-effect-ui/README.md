@@ -24,7 +24,7 @@ Read it with the React file you are changing open next to it.
 - **Replicate first, improve later.**
   When Effect UI cannot reproduce a React behavior exactly, say so in a comment next to the code and add it to [Deviations](#deviations-from-the-react-dashboard).
 - Effect UI ships inside the `effect` package since 4.2 as `effect/ui`, `effect/ui/html` and `effect/ui/kit`, so its version is Effect's.
-  Every `effect/ui` module is marked `@stability unstable`: expect renames in Effect's minor releases.
+  Every `effect/ui` module is marked `@stability unstable`, so its API can change with any `effect` bump.
 - Read the docs that ship with the installed version, not the web: "Building user interfaces with `effect/ui`" in `node_modules/effect/AGENTS.md`, the guides and runnable examples it links to in `node_modules/effect/ai-docs/src/90_ui/`, and the JSDoc of `node_modules/effect/src/ui/kit/*.ts`.
 
 ## Running it
