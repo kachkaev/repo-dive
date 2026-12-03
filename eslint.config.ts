@@ -88,24 +88,47 @@ const ruleArgsForNoRestrictedClassNameSyntax = [
 ];
 
 /**
- * The Effect UI dashboard's `.class(…)` builder calls (`h.div.class("…")`):
- * a lone string argument, and every string inside an argument's expression
- * (a ternary branch, the right of `&&` or `??`). The plugin's default
- * selectors already cover `cn(…)`.
+ * The Effect UI dashboard's class strings: the arguments of `.class(…)`
+ * builder calls (`h.div.class("…")`) and of `Html.classNames(…)` (which `cn`
+ * re-exports), and the classes imperative DOM code passes to `classList`.
+ * Each takes a lone string argument, and every string inside an argument's
+ * expression (a ternary branch, the right of `&&` or `??`). The plugin's
+ * default selectors already cover `cn(…)`.
  */
 const selectorsForClassCalls = [
-  { kind: SelectorKind.Callee, name: "^class$" },
+  { kind: SelectorKind.Callee, name: "^(class|classNames)$" },
   {
     kind: SelectorKind.Callee,
-    name: "^class$",
+    name: "^(class|classNames)$",
+    match: [{ type: MatcherType.String }],
+  },
+  {
+    kind: SelectorKind.Callee,
+    path: String.raw`^(.+\.)?classList\.(add|contains|remove|replace|toggle)$`,
     match: [{ type: MatcherType.String }],
   },
 ] satisfies Selectors;
 
 const classPattern = "/^(.+C|c)lass$/";
 
-/** A `class` / `…Class` variable, object key or destructuring default. */
-const classHolder = `:matches(VariableDeclarator[id.name=${classPattern}], Property[key.name=${classPattern}][computed=false], AssignmentPattern[left.name=${classPattern}])`;
+/**
+ * A `class` / `…Class` variable or property, as declared, assigned or keyed
+ * in an object literal (quoted or not), or a destructuring default.
+ */
+const classHolder = `:matches(VariableDeclarator[id.name=${classPattern}], AssignmentExpression:matches([left.name=${classPattern}], [left.property.name=${classPattern}]), Property:matches([key.name=${classPattern}], [key.value=${classPattern}])[computed=false], AssignmentPattern[left.name=${classPattern}])`;
+
+/**
+ * The nodes between a class holder and a string that still make the string
+ * its value: a ternary branch, either side of `&&`, `||` or `??`, an `as` or
+ * `satisfies` cast, a lookup table's value, a destructuring default.
+ */
+const classValueWrapper =
+  ":matches(ConditionalExpression, LogicalExpression, TSAsExpression, TSSatisfiesExpression, ObjectExpression, Property, AssignmentPattern)";
+
+/** A class string held by a class holder, at any depth of value wrappers. */
+function heldClassString(node: string) {
+  return `${classHolder} ${node}:not(.test, .key):not(${classHolder} :not(${classValueWrapper}) ${node})`;
+}
 
 /** A `.class(…)` builder call. */
 const classCall =
@@ -117,18 +140,33 @@ const classCall =
  */
 const ruleArgsForNoRestrictedClassSyntax = [
   {
-    selector: `${classHolder} > Literal[value=type(string)]:not([value=""])`,
+    selector: heldClassString('Literal[value=type(string)]:not([value=""])'),
     message: messageForWrappingInCn,
   },
   {
-    selector: `${classHolder} > :matches(ConditionalExpression, LogicalExpression) > Literal[value=type(string)]:not([value=""])`,
-    message: messageForWrappingInCn,
+    selector: heldClassString("TemplateLiteral[expressions.length>0]"),
+    message:
+      'Replace the template literal with `cn(…)` arguments, e.g. `cn(someClass, "…")`, so better-tailwindcss lints them.',
   },
   {
     // A `cn(…)` in `.class(…)` arguments is left to the rules below.
-    selector: `:matches(${classHolder}, CallExpression[callee.name="cn"]:not(${classCall} > CallExpression.arguments, ${classCall} > .arguments CallExpression)) > TemplateLiteral[expressions.length>0]`,
+    selector: `CallExpression[callee.name="cn"]:not(${classCall} > CallExpression.arguments, ${classCall} > .arguments CallExpression) > TemplateLiteral[expressions.length>0]`,
     message:
       'Replace the template literal with `cn(…)` arguments, e.g. `cn(someClass, "…")`, so better-tailwindcss lints them.',
+  },
+  {
+    // A `cn(…)` value is linted, as in `Locator.attr("class", cn("…"))`,
+    // which finds an element by its classes. `undefined` clears them.
+    selector:
+      'CallExpression:matches([callee.property.name="attr"], [callee.property.name="setAttribute"])[arguments.0.value="class"]:not([arguments.1.callee.name="cn"], [arguments.1.type="Identifier"][arguments.1.name="undefined"])',
+    message:
+      "Set classes with `.class(…)`, or wrap the value in `cn(…)`, so better-tailwindcss lints them.",
+  },
+  {
+    selector:
+      'AssignmentExpression > MemberExpression.left[property.name="className"]',
+    message:
+      "Set classes with `.class(…)`, or with `classList` in imperative DOM code, so better-tailwindcss lints them.",
   },
   {
     // Only in the arguments: a `.key(…)` earlier in the chain is the callee.
@@ -196,8 +234,9 @@ export default defineConfig([
 
   {
     // Every Tailwind class value in the Effect UI dashboard is linted: the
-    // arguments of `.class(…)` builder calls, and any other class string
-    // once it is wrapped in `cn("…")`. The `lucide` and `visx-*` classes are
+    // arguments of `.class(…)` builder calls, `Html.classNames(…)` and
+    // `classList` methods, and any other class string once it is wrapped in
+    // `cn("…")`. The `lucide` and `visx-*` classes are
     // the markers the React dashboard's icons and visx marks render, copied
     // for the same DOM; no stylesheet defines them.
     files: ["dashboard-effect-ui/src/**/*.ts"],
