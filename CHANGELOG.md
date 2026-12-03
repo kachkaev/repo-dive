@@ -1,5 +1,13 @@
 # repo-dive
 
+## 0.22.1
+
+### Patch Changes
+
+- [#423](https://github.com/kachkaev/repo-dive/pull/423) [`fa2c164`](https://github.com/kachkaev/repo-dive/commit/fa2c1642a8384bce3c6d46561dab18bdafc88d5f) - Link to dashboard sections with anchors on their headings.
+  Hovering a heading shows a `#` in the margin (always visible on touch screens) that links to it, e.g. `…/#commits-per-month`, using the chart ids that `charts.annotations` takes.
+  Opening such a link scrolls to the section once it renders, leaving the end of the previous section in view, and in-page jumps scroll smoothly unless reduced motion is on.
+
 ## 0.22.0
 
 ### Minor Changes
