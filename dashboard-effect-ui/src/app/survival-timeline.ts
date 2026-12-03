@@ -32,7 +32,7 @@ const SurvivalColorScalesSchema = Schema.declare<SurvivalColorScales>(
 
 const SurvivalTimelineProps = Schema.Struct({
   /** The section's anchor: its chart id (see `SectionHeading`). */
-  id: Schema.String,
+  id: Schema.Literals(["lines-of-code", "number-of-files"]),
   title: Schema.String,
   subtitle: Schema.String,
   annotation: Schema.optional(Schema.String),

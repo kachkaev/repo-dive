@@ -1,6 +1,7 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { ChartId } from "../../../data.ts";
 import type { SectionHeading } from "../../shared/primitives.ts";
 
 /**
@@ -14,7 +15,7 @@ export type ReportSection = {
    * Unique among the sections, and the key of the section's node: the
    * section's chart annotation id, e.g. `commit-calendar`.
    */
-  readonly id: string;
+  readonly id: ChartId;
   /**
    * What the reveal tail shows while the section waits for its turn: its
    * real heading over a spinner when it is a plain `Section` (the heading is

@@ -114,6 +114,32 @@ test("stays put once the reader scrolls before the section arrives", async () =>
   expect(scrollIntoView).not.toHaveBeenCalled();
 });
 
+test("stays put once the reader scrolls after a jump cut short", async () => {
+  globalThis.location.hash = "#contributors";
+  scrollToHashTarget();
+  page.height = 1200;
+  addSection("contributors");
+  await flushMutations();
+  globalThis.scrollTo(0, 100);
+  page.height = 5000;
+  addSection("more");
+  await flushMutations();
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+});
+
+test("stays put once the reader clicks, even without scrolling", async () => {
+  globalThis.location.hash = "#contributors";
+  scrollToHashTarget();
+  page.height = 1200;
+  addSection("contributors");
+  await flushMutations();
+  globalThis.dispatchEvent(new PointerEvent("pointerdown"));
+  page.height = 5000;
+  addSection("more-bars");
+  await flushMutations();
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+});
+
 test("does nothing without a usable fragment", async () => {
   for (const hash of ["", "#", "#%E0"]) {
     globalThis.location.hash = hash;

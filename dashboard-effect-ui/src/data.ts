@@ -174,12 +174,12 @@ export type ContributorRow = {
 };
 
 /**
- * Stable ids of the chart sections that accept annotations, mirroring
- * `chartIds` in the
- * CLI's public config surface (this file redeclares the dashboard.json shape
- * rather than importing it, like the rest of {@link DashboardData}).
+ * Stable ids of the chart sections, mirroring `chartIds` in the CLI's public
+ * config surface (this file redeclares the dashboard.json shape rather than
+ * importing it, like the rest of {@link DashboardData}): the keys annotations
+ * go under, and the anchors of the sections' headings (`#commits-per-month`).
  */
-type ChartAnnotationId =
+export type ChartId =
   | "lines-of-code"
   | "number-of-files"
   | "commit-calendar"
@@ -208,7 +208,7 @@ export type DashboardData = {
        * rendered in a callout between the chart's heading and the chart.
        * Keyed by the chart section's stable id.
        */
-      annotations?: Partial<Record<ChartAnnotationId, string>>;
+      annotations?: Partial<Record<ChartId, string>>;
     };
     /**
      * Every file purpose in stack order. Optional: absent in dashboard.json

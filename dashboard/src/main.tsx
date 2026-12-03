@@ -4,8 +4,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app.tsx";
-import { scrollToHashTarget } from "./app/shared/scroll-to-hash-target.ts";
 import { loadDashboardData } from "./data.ts";
+import { scrollToHashTarget } from "./scroll-to-hash-target.ts";
 
 const rootElement = document.querySelector("#root");
 if (!rootElement) {

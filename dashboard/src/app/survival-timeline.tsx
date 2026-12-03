@@ -270,7 +270,7 @@ export function SurvivalTimeline({
   colorScales,
 }: {
   /** The section's anchor: its chart id (see {@link Section}). */
-  id: string;
+  id: "lines-of-code" | "number-of-files";
   title: string;
   subtitle: string;
   annotation?: string | undefined;

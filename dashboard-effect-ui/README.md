@@ -47,6 +47,7 @@ The tree mirrors `../dashboard/src` file for file, in kebab-case and following t
 ```text
 src/
 ├── main.ts                         # entry: mounts App with BrowserHost
+├── scroll-to-hash-target.ts        # (+ test, copied) scrolls a #section link to its heading once revealed
 ├── app.ts                          # App: loads dashboard.json, header, stat tiles, ReportSections
 ├── data.ts                         # dashboard.json types (copied) + the LoadDashboardData query
 ├── styles.css                      # verbatim copy
@@ -291,6 +292,7 @@ Adding a new section to the report is the same in reverse: write `report-section
 Ported:
 
 - `main.tsx`, `app.tsx` → `main.ts`, `app.ts` (data loading, loading and error states, stat tiles)
+- `scroll-to-hash-target.ts` (with its test, copied)
 - `data.ts` (types copied; the loader is the `LoadDashboardData` query)
 - `app/report-header.tsx`
 - `app/report-sections.tsx` (page structure, every section with its title, subtitle, annotation, controls and "View data" table)
@@ -298,7 +300,7 @@ Ported:
 - `app/bar-list.tsx`
 - `app/shared/primitives.tsx`, `markdown.tsx`, `segmented-control.tsx`, `contributor-kinds.tsx`, `crosshair-line.tsx`, `use-measure.ts`
 - `app/shared/@ui-primitive/tooltip.tsx`, `select.tsx`, `toggle-group.tsx`, `scroll-area.tsx`
-- `app/shared/format.ts`, `history-range.ts`, `stacked-series.ts`, `scroll-to-hash-target.ts`, `bar-path.ts`, `time-axis.ts`, `category-colors.ts` (with its test), `survival-colors.tsx` (copied)
+- `app/shared/format.ts`, `history-range.ts`, `stacked-series.ts`, `bar-path.ts`, `time-axis.ts`, `category-colors.ts` (with its test), `survival-colors.tsx` (copied)
 
 The charts, one PR each after the scaffold (#394):
 

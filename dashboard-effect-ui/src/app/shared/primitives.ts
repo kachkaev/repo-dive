@@ -1,6 +1,7 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { ChartId } from "../../data.ts";
 import { Tooltip } from "./@ui-primitive/tooltip.ts";
 import { cn } from "./cn.ts";
 import { formatDate, formatDayOfWeek } from "./format.ts";
@@ -14,7 +15,7 @@ export type SectionHeading = {
    * key its annotation goes under in the repo's config. Those ids are part of
    * the config's contract, so links stay valid when a title is reworded.
    */
-  id: string;
+  id: ChartId;
   title: string;
   /**
    * Keep the wording constant across whatever the controls select: the
@@ -49,8 +50,9 @@ const SpinnerRow = <M>(h: Html.H<M>) =>
  * the reader on the heading.
  *
  * With a mouse the `#` shows on hovering the heading row (or itself, the
- * `group` spans both), so the page does not carry a column of hashes;
- * on a touch screen there is no hover to find it with, so it stays visible.
+ * `group` spans both), so the page does not carry a column of hashes. A
+ * device with any touch input, or no hover at all, keeps it visible: a finger
+ * has no hover to find it with, even on a laptop that also has a trackpad.
  * Keyboard focus shows it too. The link sits after the `<h2>` rather than
  * inside it, so a screen reader announces the heading as its title alone; the
  * link's own name says where it goes.
@@ -68,7 +70,7 @@ const SectionTitle = <M>(h: Html.H<M>, { id, title }: SectionHeading) =>
     h.a
       .attrs({ href: `#${id}`, "aria-label": `Link to section: ${title}` })
       .class(
-        "absolute top-0 right-full flex size-6 cursor-pointer items-center justify-center rounded-xs text-muted-foreground outline-none group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-fine:opacity-0",
+        "absolute top-0 right-full flex size-6 cursor-pointer items-center justify-center rounded-xs text-muted-foreground outline-none group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 [@media(hover:hover)_and_(not_(any-pointer:coarse))]:opacity-0",
       )
       .children("#"),
   );
