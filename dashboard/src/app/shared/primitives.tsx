@@ -1,6 +1,7 @@
 import { InfoIcon, LoaderCircleIcon } from "lucide-react";
 import { type ReactNode, useDeferredValue } from "react";
 
+import type { ChartId } from "../../data.ts";
 import {
   Tooltip,
   TooltipContent,
@@ -40,7 +41,43 @@ export function DateStamp({ isoDate }: { isoDate: string }) {
   );
 }
 
+/**
+ * A section's `<h2>`, with a `#` link to it hanging in the page margin, as
+ * docs sites and GitHub READMEs draw them: the link does not push the title off
+ * the left edge it shares with the subtitle and the chart card, and lands
+ * the reader on the heading.
+ *
+ * With a mouse the `#` shows on hovering the heading row (or itself, the
+ * `group` spans both), so the page does not carry a column of hashes. A
+ * device with any touch input, or no hover at all, keeps it visible: a finger
+ * has no hover to find it with, even on a laptop that also has a mouse.
+ * Keyboard focus shows it too. The link sits after the `<h2>` rather than
+ * inside it, so a screen reader announces the heading as its title alone; the
+ * link's own name says where it goes.
+ *
+ * `scroll-mt-20` stops the jump 80px short of the heading: past the 40px gap,
+ * the bottom of the previous section stays in view, so the reader can tell
+ * they landed mid-report, not at the top of a page.
+ */
+function SectionTitle({ id, title }: { id: ChartId; title: string }) {
+  return (
+    <div className="group relative">
+      <h2 id={id} className="scroll-mt-20 text-base font-semibold">
+        {title}
+      </h2>
+      <a
+        href={`#${id}`}
+        aria-label={`Link to section: ${title}`}
+        className="absolute top-0 right-full flex size-6 cursor-pointer items-center justify-center rounded-xs text-muted-foreground outline-none group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 [@media(hover:hover)_and_(not_(any-pointer:coarse))]:opacity-0"
+      >
+        #
+      </a>
+    </div>
+  );
+}
+
 export function Section({
+  id,
   title,
   subtitle,
   annotation,
@@ -49,6 +86,12 @@ export function Section({
   skeleton,
   children,
 }: {
+  /**
+   * The heading's anchor (`#commits-per-month`): the section's chart id, the
+   * key its annotation goes under in the repo's config. Those ids are part of
+   * the config's contract, so links stay valid when a title is reworded.
+   */
+  id: ChartId;
   title: string;
   /**
    * Keep the wording constant across whatever the controls select: the
@@ -85,7 +128,7 @@ export function Section({
   const controlsRow = skeleton ? undefined : controls;
   return (
     <section className="mb-10">
-      <h2 className="text-base font-semibold">{title}</h2>
+      <SectionTitle id={id} title={title} />
       {subtitle ? (
         <p className="mt-0.5 text-sm text-(--text-secondary)">{subtitle}</p>
       ) : undefined}

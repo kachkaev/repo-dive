@@ -64,6 +64,7 @@ const contributorKindsOf = cachedBy(
 );
 
 const contributorsHeading = (data: DashboardData): SectionHeading => ({
+  id: "contributors",
   title: "Contributors",
   subtitle: `${contributorsRangeOfferedIn(data) ? "commits in range by the author's date" : "whole history"}; per contributor: commits authored above, commits co-authored for others below — hatching marks cross-kind collaboration`,
   annotation: data.config?.charts?.annotations?.contributors,

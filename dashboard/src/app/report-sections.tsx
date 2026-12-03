@@ -663,6 +663,7 @@ export function ReportSections({
 
       {data.repo.firstCommitDate !== undefined && data.commits.length > 0 && (
         <Section
+          id="commit-calendar"
           title="Commit calendar"
           subtitle="commits per day; days bucketed by the author's local date, i.e. when each commit was written"
           annotation={annotations?.["commit-calendar"]}
@@ -700,6 +701,7 @@ export function ReportSections({
       )}
 
       <Section
+        id="commits-per-month"
         title="Commits per month"
         subtitle="months bucketed by the author's date, split by author kind; hatched = human commits with at least one AI co-author trailer"
         annotation={annotations?.["commits-per-month"]}
@@ -739,6 +741,7 @@ export function ReportSections({
       </Section>
 
       <Section
+        id="churn-per-month"
         title="Churn per month"
         subtitle="lines added and deleted, months bucketed by the author's date so they line up with the survival cohorts; hatched = lines added by AI-assisted commits"
         annotation={annotations?.["churn-per-month"]}
@@ -762,6 +765,7 @@ export function ReportSections({
 
       {hasManifestData && (
         <Section
+          id="direct-dependencies"
           title="Direct dependencies over time"
           subtitle="dependencies, devDependencies and optionalDependencies declared across all package.json files at each commit"
           annotation={annotations?.["direct-dependencies"]}
@@ -805,6 +809,7 @@ export function ReportSections({
 
       {hasResolvedDependencies && (
         <Section
+          id="dependencies"
           title="Dependencies over time"
           subtitle="resolved packages in the lockfile at each commit, split by package manager"
           annotation={annotations?.dependencies}
@@ -841,6 +846,7 @@ export function ReportSections({
 
       {looseEndsChart.points.length > 0 && (
         <Section
+          id="loose-ends"
           title="Loose ends"
           subtitle={looseEndsSubtitle}
           annotation={annotations?.["loose-ends"]}
@@ -851,6 +857,7 @@ export function ReportSections({
 
       {data.topRules.length > 0 && (
         <Section
+          id="most-suppressed-eslint-rules"
           title="Most-suppressed lint rules"
           subtitle="at the latest commit; (all) = blanket disables without a rule list"
           // The id predates oxlint counting and stays, so configs annotating it keep working
@@ -868,6 +875,7 @@ export function ReportSections({
       )}
 
       <Section
+        id="contributors"
         title="Contributors"
         subtitle={`${contributorsRangeOffered ? "commits in range by the author's date" : "whole history"}; per contributor: commits authored above, commits co-authored for others below — hatching marks cross-kind collaboration`}
         annotation={annotations?.contributors}

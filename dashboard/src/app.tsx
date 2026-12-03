@@ -137,6 +137,7 @@ export function App({ data }: { data: DashboardData }) {
         />
       ) : firstSectionIsLines ? (
         <Section
+          id={linesTimelineHeading.id}
           title={linesTimelineHeading.title}
           subtitle={linesTimelineHeading.subtitle}
           annotation={data.config?.charts?.annotations?.["lines-of-code"]}

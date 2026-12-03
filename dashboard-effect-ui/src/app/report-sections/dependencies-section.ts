@@ -20,6 +20,7 @@ import type { ReportSection } from "./shared/report-section.ts";
 const dependenciesHeading = (
   annotation: string | undefined,
 ): SectionHeading => ({
+  id: "dependencies",
   title: "Dependencies over time",
   subtitle:
     "resolved packages in the lockfile at each commit, split by package manager",

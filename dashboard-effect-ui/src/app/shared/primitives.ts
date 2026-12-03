@@ -1,6 +1,7 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { ChartId } from "../../data.ts";
 import { Tooltip } from "./@ui-primitive/tooltip.ts";
 import { cn } from "./cn.ts";
 import { formatDate, formatDayOfWeek } from "./format.ts";
@@ -9,6 +10,12 @@ import { Markdown } from "./markdown.ts";
 
 /** What a {@link Section} shows above its controls — plain data, known before the chart is. */
 export type SectionHeading = {
+  /**
+   * The heading's anchor (`#commits-per-month`): the section's chart id, the
+   * key its annotation goes under in the repo's config. Those ids are part of
+   * the config's contract, so links stay valid when a title is reworded.
+   */
+  id: ChartId;
   title: string;
   /**
    * Keep the wording constant across whatever the controls select: the
@@ -36,8 +43,40 @@ const SpinnerRow = <M>(h: Html.H<M>) =>
       }),
     );
 
+/**
+ * A section's `<h2>`, with a `#` link to it hanging in the page margin, as
+ * docs sites and GitHub READMEs draw them: the link does not push the title off
+ * the left edge it shares with the subtitle and the chart card, and lands
+ * the reader on the heading.
+ *
+ * With a mouse the `#` shows on hovering the heading row (or itself, the
+ * `group` spans both), so the page does not carry a column of hashes. A
+ * device with any touch input, or no hover at all, keeps it visible: a finger
+ * has no hover to find it with, even on a laptop that also has a mouse.
+ * Keyboard focus shows it too. The link sits after the `<h2>` rather than
+ * inside it, so a screen reader announces the heading as its title alone; the
+ * link's own name says where it goes.
+ *
+ * `scroll-mt-20` stops the jump 80px short of the heading: past the 40px gap,
+ * the bottom of the previous section stays in view, so the reader can tell
+ * they landed mid-report, not at the top of a page.
+ */
+const SectionTitle = <M>(h: Html.H<M>, { id, title }: SectionHeading) =>
+  h.div.class("group relative").children(
+    h.h2
+      .attr("id", id)
+      .class("scroll-mt-20 text-base font-semibold")
+      .children(title),
+    h.a
+      .attrs({ href: `#${id}`, "aria-label": `Link to section: ${title}` })
+      .class(
+        "absolute top-0 right-full flex size-6 cursor-pointer items-center justify-center rounded-xs text-muted-foreground outline-none group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 [@media(hover:hover)_and_(not_(any-pointer:coarse))]:opacity-0",
+      )
+      .children("#"),
+  );
+
 const SectionHeader = <M>(h: Html.H<M>, heading: SectionHeading) => [
-  h.h2.class("text-base font-semibold").children(heading.title),
+  SectionTitle(h, heading),
   heading.subtitle
     ? h.p
         .class("mt-0.5 text-sm text-(--text-secondary)")

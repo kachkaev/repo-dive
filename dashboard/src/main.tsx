@@ -5,12 +5,14 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app.tsx";
 import { loadDashboardData } from "./data.ts";
+import { scrollToHashTarget } from "./scroll-to-hash-target.ts";
 
 const rootElement = document.querySelector("#root");
 if (!rootElement) {
   throw new Error("Missing #root element");
 }
 const root = createRoot(rootElement);
+scrollToHashTarget();
 
 try {
   const data = await loadDashboardData();

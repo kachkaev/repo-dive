@@ -41,6 +41,7 @@ export const FilesTimeline = <M>(
   SurvivalTimeline(h, {
     key,
     props: {
+      id: "number-of-files",
       title: "Number of files",
       subtitle:
         "every file git tracks over the whole history; purpose split, contributor split and age shading come from each file's creating commit, sampled like survival — a file keeps its creator and creation year until deleted, later edits don't re-bin it",

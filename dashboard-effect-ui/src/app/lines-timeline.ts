@@ -18,6 +18,7 @@ import { SurvivalTimeline } from "./survival-timeline.ts";
  * blame at sampled commits.
  */
 export const linesTimelineHeading = {
+  id: "lines-of-code" as const,
   title: "Lines of code",
   subtitle:
     "lines in source files over the whole history; purpose split, contributor split and age shading come from git blame at sampled commits; test data, assets, generated and vendored files are not counted",
@@ -52,6 +53,7 @@ export const LinesTimeline = <M>(
   SurvivalTimeline(h, {
     key,
     props: {
+      id: linesTimelineHeading.id,
       title: linesTimelineHeading.title,
       subtitle: linesTimelineHeading.subtitle,
       annotation: data.config?.charts?.annotations?.["lines-of-code"],

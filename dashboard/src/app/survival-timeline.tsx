@@ -258,6 +258,7 @@ export type SurvivalTimelineRow = {
  * follow what is actually there.
  */
 export function SurvivalTimeline({
+  id,
   title,
   subtitle,
   annotation,
@@ -268,6 +269,8 @@ export function SurvivalTimeline({
   maxContributorsInCharts,
   colorScales,
 }: {
+  /** The section's anchor: its chart id (see {@link Section}). */
+  id: "lines-of-code" | "number-of-files";
   title: string;
   subtitle: string;
   annotation?: string | undefined;
@@ -545,6 +548,7 @@ export function SurvivalTimeline({
 
   return (
     <Section
+      id={id}
       title={title}
       subtitle={subtitle}
       annotation={annotation}

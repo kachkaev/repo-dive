@@ -35,6 +35,7 @@ export const survivalTimelinePropsOf = (
     survivalRows?: readonly SurvivalTimelineRow[];
   } = {},
 ) => ({
+  id: "lines-of-code" as const,
   title: "Lines of code",
   subtitle: "lines over time",
   unit: "lines" as const,

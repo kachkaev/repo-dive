@@ -20,6 +20,7 @@ import type { ReportSection } from "./shared/report-section.ts";
 const churnPerMonthHeading = (
   annotation: string | undefined,
 ): SectionHeading => ({
+  id: "churn-per-month",
   title: "Churn per month",
   subtitle:
     "lines added and deleted, months bucketed by the author's date so they line up with the survival cohorts; hatched = lines added by AI-assisted commits",

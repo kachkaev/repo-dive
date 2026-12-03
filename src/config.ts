@@ -81,7 +81,8 @@ export type WeekStart = "monday" | "sunday";
 
 /**
  * Stable identifiers of the dashboard's chart sections, in page order — the
- * keys {@link ChartsConfig.annotations} accepts.
+ * keys {@link ChartsConfig.annotations} accepts, and the sections' anchors in
+ * the dashboard's URLs (`#commits-per-month`), so renaming one breaks both.
  */
 export const chartIds = [
   "lines-of-code",

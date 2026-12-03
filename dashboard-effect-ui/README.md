@@ -47,6 +47,7 @@ The tree mirrors `../dashboard/src` file for file, in kebab-case and following t
 ```text
 src/
 ├── main.ts                         # entry: mounts App with BrowserHost
+├── scroll-to-hash-target.ts        # (+ test, copied) scrolls a #section link to its heading once revealed
 ├── app.ts                          # App: loads dashboard.json, header, stat tiles, ReportSections
 ├── data.ts                         # dashboard.json types (copied) + the LoadDashboardData query
 ├── styles.css                      # verbatim copy
@@ -86,6 +87,7 @@ A chart lives where the React one lives (`app/time-stack-chart.ts`, `app/activit
 ## How the app is put together
 
 - `main.ts` mounts `App` with `BrowserHost.mount` and provides no Layers.
+  Before that, it starts `scrollToHashTarget` (copied from the React dashboard with its test), which scrolls a `#section` link to its heading once the reveal draws it.
 - `App` declares the `LoadDashboardData` query (in `data.ts`) and renders `AsyncResult.match` over it: nothing while it loads, the error page on failure, the report on success.
   The query reads the inlined `window.__REPO_DIVE_DATA__` of a `repo-dive report` export, or fetches `./dashboard.json`.
   `DashboardDataSchema` declares the shape rather than validating it, as the React app casts it.
@@ -290,6 +292,7 @@ Adding a new section to the report is the same in reverse: write `report-section
 Ported:
 
 - `main.tsx`, `app.tsx` → `main.ts`, `app.ts` (data loading, loading and error states, stat tiles)
+- `scroll-to-hash-target.ts` (with its test, copied)
 - `data.ts` (types copied; the loader is the `LoadDashboardData` query)
 - `app/report-header.tsx`
 - `app/report-sections.tsx` (page structure, every section with its title, subtitle, annotation, controls and "View data" table)
