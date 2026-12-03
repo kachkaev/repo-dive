@@ -52,7 +52,7 @@ const SpinnerRow = <M>(h: Html.H<M>) =>
  * With a mouse the `#` shows on hovering the heading row (or itself, the
  * `group` spans both), so the page does not carry a column of hashes. A
  * device with any touch input, or no hover at all, keeps it visible: a finger
- * has no hover to find it with, even on a laptop that also has a trackpad.
+ * has no hover to find it with, even on a laptop that also has a mouse.
  * Keyboard focus shows it too. The link sits after the `<h2>` rather than
  * inside it, so a screen reader announces the heading as its title alone; the
  * link's own name says where it goes.

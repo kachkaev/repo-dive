@@ -1,5 +1,5 @@
 /**
- * Input that tells the reader has taken over, even where it does not move the
+ * Input that shows the reader has taken over, even where it does not move the
  * page: a click on a control, a key, a wheel or a touch at the bottom of the
  * page.
  */
