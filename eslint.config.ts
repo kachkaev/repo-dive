@@ -195,11 +195,11 @@ export default defineConfig([
     // analysis surfaced at lint time, so a bail-out is caught while editing
     // rather than as an unexplained re-render later.
     ...reactHooks.configs.flat.recommended,
-    files: ["dashboard/**/*.ts", "dashboard/**/*.tsx"],
+    files: ["dashboard-react/**/*.ts", "dashboard-react/**/*.tsx"],
   },
 
   {
-    files: ["dashboard/**/*.ts", "dashboard/**/*.tsx"],
+    files: ["dashboard-react/**/*.ts", "dashboard-react/**/*.tsx"],
     rules: {
       "@typescript-eslint/consistent-type-assertions": "off", // The fetched dashboard.json crosses a trusted local boundary; a single cast beats hand-validating every series.
       "@typescript-eslint/explicit-module-boundary-types": "off", // React components and hooks are fine with inferred return types.
@@ -215,11 +215,11 @@ export default defineConfig([
     // `className` / `xyzClassName` JSX attributes (on top of the plugin's
     // default selectors, which already cover `cn(…)` and `cva(…)`), and any
     // other class string once it is wrapped in `cn("…")`.
-    files: ["dashboard/src/**/*.ts", "dashboard/src/**/*.tsx"],
+    files: ["dashboard-react/src/**/*.ts", "dashboard-react/src/**/*.tsx"],
     plugins: { "better-tailwindcss": eslintPluginBetterTailwindcss },
     settings: {
       "better-tailwindcss": {
-        entryPoint: `${import.meta.dirname}/dashboard/src/styles.css`,
+        entryPoint: `${import.meta.dirname}/dashboard-react/src/styles.css`,
         selectors: { extends: selectorsForClassNameAttributes },
       },
     },
@@ -270,8 +270,8 @@ export default defineConfig([
     // The two dashboards know nothing of each other, so either folder can be
     // deleted on its own (see dashboard-effect-ui/README.md).
     files: [
-      "dashboard/**/*.ts",
-      "dashboard/**/*.tsx",
+      "dashboard-react/**/*.ts",
+      "dashboard-react/**/*.tsx",
       "dashboard-effect-ui/**/*.ts",
     ],
     rules: {
@@ -280,14 +280,14 @@ export default defineConfig([
         {
           zones: [
             {
-              target: "./dashboard",
+              target: "./dashboard-react",
               from: "./dashboard-effect-ui",
               message:
                 "The React dashboard must not depend on the Effect UI port.",
             },
             {
               target: "./dashboard-effect-ui",
-              from: "./dashboard",
+              from: "./dashboard-react",
               message:
                 "The Effect UI port copies what it needs from the React dashboard instead of importing it.",
             },

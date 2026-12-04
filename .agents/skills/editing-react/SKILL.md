@@ -1,13 +1,13 @@
 ---
 name: editing-react
-description: Conventions for editing the React dashboard's code (dashboard/src), the fallback behind --ui react. The Vite build runs React Compiler, so components must NOT add manual useMemo, useCallback, or React.memo. Use when editing or reviewing dashboard components, hooks, or the visx charts.
+description: Conventions for editing the React dashboard's code (dashboard-react/src), the fallback behind --ui react. The Vite build runs React Compiler, so components must NOT add manual useMemo, useCallback, or React.memo. Use when editing or reviewing dashboard components, hooks, or the visx charts.
 ---
 
 # Editing React code (the React dashboard)
 
-The React dashboard (`dashboard/src`) is the only React in this repo.
+The React dashboard (`dashboard-react/src`) is the only React in this repo.
 It is the fallback behind `--ui react`: the default dashboard is its Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui), so a change here is carried over there (see [its README](../../../dashboard-effect-ui/README.md)).
-Its Vite build runs **React Compiler** — wired in [`dashboard/vite.config.ts`](../../../dashboard/vite.config.ts) via `reactCompilerPreset()` — so the compiler auto-memoizes every component and hook at build time.
+Its Vite build runs **React Compiler** — wired in [`dashboard-react/vite.config.ts`](../../../dashboard-react/vite.config.ts) via `reactCompilerPreset()` — so the compiler auto-memoizes every component and hook at build time.
 
 ## Don't add manual memoization
 
@@ -30,11 +30,11 @@ For a value that needs a guard, use a ternary (a component body can't hold a bar
 const chart = data.length === 0 ? undefined : buildChart(data);
 ```
 
-`useState`, `useEffect`, `useRef`, and the custom hooks in [`dashboard/src/app/shared`](../../../dashboard/src/app/shared) are still used normally — only the _memoization_ hooks are unnecessary.
+`useState`, `useEffect`, `useRef`, and the custom hooks in [`dashboard-react/src/app/shared`](../../../dashboard-react/src/app/shared) are still used normally — only the _memoization_ hooks are unnecessary.
 
 ## Why this matters for the charts
 
-The charts ([`time-stack-chart.tsx`](../../../dashboard/src/app/time-stack-chart.tsx), [`diverging-bars.tsx`](../../../dashboard/src/app/diverging-bars.tsx)) track hover state that updates on every `mousemove`.
+The charts ([`time-stack-chart.tsx`](../../../dashboard-react/src/app/time-stack-chart.tsx), [`diverging-bars.tsx`](../../../dashboard-react/src/app/diverging-bars.tsx)) track hover state that updates on every `mousemove`.
 Each update re-renders the component, and the compiler makes that re-render cheap by memoizing the derived data and scales on their inputs.
 Adding a `useMemo` back doesn't help — the compiler already does it.
 But memoizing the _data_ is not enough to stop the expensive area/bar shapes from reconciling on every hover; that needed a structural split (see the last section).
@@ -83,7 +83,7 @@ Causes seen in `TimeSeriesChart` (~30 ms/frame until fixed):
 - **A mid-body early return** — merges one scope around everything it spans; guard right after the hooks instead.
 - **`rows.at(-1)`** — unknown array methods count as potential mutations; index instead.
 
-Diagnose by building with `minify: false` and reading the `if ($[n] !== …)` guard above the value in `dist/dashboard/assets/index-*.js`: hot state in the dep list means the scope is fused.
+Diagnose by building with `minify: false` and reading the `if ($[n] !== …)` guard above the value in `dist/dashboard-react/assets/index-*.js`: hot state in the dep list means the scope is fused.
 Verify fixes with a temporary render counter on the marks component — a `useEffect` with no dependency array, so it fires on every render.
 
 ## Isolating a subtree that must not re-render on hover/interaction
@@ -94,4 +94,4 @@ So when an expensive subtree (the stacked areas/bars) lives in the same parent a
 
 The fix is structural: pull the static marks into their own component whose props are all hover-independent.
 The compiler then memoizes that element, and moving the cursor (which only touches the crosshair/tooltip) reuses it so React skips the shapes.
-This is exactly what [`ChartMarks`](../../../dashboard/src/app/time-stack-chart.tsx) does — keep hover state (`hoverMs`, crosshair, tooltip) out of its props.
+This is exactly what [`ChartMarks`](../../../dashboard-react/src/app/time-stack-chart.tsx) does — keep hover state (`hoverMs`, crosshair, tooltip) out of its props.

@@ -1,7 +1,7 @@
 # Effect UI dashboard
 
 The dashboard, built with [Effect UI](https://ui.effect.website/article.md), the Effect team's Elm-style UI framework.
-It is a port of the React dashboard in [`../dashboard`](../dashboard).
+It is a port of the React dashboard in [`../dashboard-react`](../dashboard-react).
 It reads the same `dashboard.json` and aims to replicate the React dashboard's UX verbatim: the same layout, classes, interactions, hover cards, tooltips and keyboard behavior.
 
 This build is the default since 0.22.0.
@@ -15,7 +15,7 @@ Read it with the other dashboard's counterpart of the file you are changing open
 ## Ground rules
 
 - **The two dashboards know nothing of each other.**
-  Nothing here imports from `../dashboard`, and nothing there imports from here, so either folder can be deleted along with a few lines of CLI and config.
+  Nothing here imports from `../dashboard-react`, and nothing there imports from here, so either folder can be deleted along with a few lines of CLI and config.
   Pure logic the React app has (`data.ts`, `format.ts`, `history-range.ts`, `stacked-series.ts`, …) is **copied** here with its tests, on purpose.
   Copy a helper verbatim when a chart needs it; don't refactor it while porting.
 - **Same markup, same classes.**
@@ -38,11 +38,11 @@ node dist/cli.js report --out report.html
 ```
 
 For a dev server with hot reload, copy a `dashboard.json` into `dashboard-effect-ui/public/` (gitignored) and run `pnpm dev:dashboard-effect-ui`.
-It listens on port 5198, one below `pnpm dev:dashboard`, so both can run side by side for comparison.
+It listens on port 5198, one below `pnpm dev:dashboard-react`, so both can run side by side for comparison.
 
 ## File layout
 
-The tree mirrors `../dashboard/src` file for file, in kebab-case and following the [fractal tree](../.agents/skills/fractal-tree-file-structure/SKILL.md) rules: `foo.tsx` there is `foo.ts` here, and a folder belongs to the file of the same name.
+The tree mirrors `../dashboard-react/src` file for file, in kebab-case and following the [fractal tree](../.agents/skills/fractal-tree-file-structure/SKILL.md) rules: `foo.tsx` there is `foo.ts` here, and a folder belongs to the file of the same name.
 
 ```text
 src/
@@ -242,19 +242,19 @@ Like React's `onMouseEnter`, they don't tell a tap from a mouse; check the paylo
 
 ### Controls and other primitives
 
-| React (`../dashboard/src/app/shared`)      | Effect UI (`src/app/shared`)                                                                                    |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `@ui-primitive/tooltip.tsx` (Base UI)      | `@ui-primitive/tooltip.ts` on the kit's `Tooltip`                                                               |
-| `@ui-primitive/select.tsx` (Base UI)       | `@ui-primitive/select.ts` (markup) on the kit's `Select`; `report-sections/history-range-select.ts` owns `open` |
-| `@ui-primitive/toggle-group.tsx` (Base UI) | `@ui-primitive/toggle-group.ts` (markup) on the kit's `ToggleGroup`                                             |
-| `@ui-primitive/scroll-area.tsx` (Base UI)  | `@ui-primitive/scroll-area.ts` (markup) on the kit's `ScrollArea`                                               |
-| `segmented-control.tsx`                    | `segmented-control.ts` (`SegmentedControl`, `PercentControl`)                                                   |
-| `contributor-kinds.tsx`                    | `contributor-kinds.ts`, in full                                                                                 |
-| `primitives.tsx`                           | `primitives.ts`, in full; `Legend` items with toggles are `Tooltip` children keyed by label                     |
-| `crosshair-line.tsx`                       | `crosshair-line.ts`, taking the x scale as a plain function                                                     |
-| `stale-overlay.tsx`                        | not needed: Effect UI renders synchronously, so there is no stale render to dim                                 |
-| `lucide-react` icons                       | `icons.ts`, the icon paths copied with lucide-react's attributes                                                |
-| `use-measure.ts`                           | `measure-width.ts`                                                                                              |
+| React (`../dashboard-react/src/app/shared`) | Effect UI (`src/app/shared`)                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `@ui-primitive/tooltip.tsx` (Base UI)       | `@ui-primitive/tooltip.ts` on the kit's `Tooltip`                                                               |
+| `@ui-primitive/select.tsx` (Base UI)        | `@ui-primitive/select.ts` (markup) on the kit's `Select`; `report-sections/history-range-select.ts` owns `open` |
+| `@ui-primitive/toggle-group.tsx` (Base UI)  | `@ui-primitive/toggle-group.ts` (markup) on the kit's `ToggleGroup`                                             |
+| `@ui-primitive/scroll-area.tsx` (Base UI)   | `@ui-primitive/scroll-area.ts` (markup) on the kit's `ScrollArea`                                               |
+| `segmented-control.tsx`                     | `segmented-control.ts` (`SegmentedControl`, `PercentControl`)                                                   |
+| `contributor-kinds.tsx`                     | `contributor-kinds.ts`, in full                                                                                 |
+| `primitives.tsx`                            | `primitives.ts`, in full; `Legend` items with toggles are `Tooltip` children keyed by label                     |
+| `crosshair-line.tsx`                        | `crosshair-line.ts`, taking the x scale as a plain function                                                     |
+| `stale-overlay.tsx`                         | not needed: Effect UI renders synchronously, so there is no stale render to dim                                 |
+| `lucide-react` icons                        | `icons.ts`, the icon paths copied with lucide-react's attributes                                                |
+| `use-measure.ts`                            | `measure-width.ts`                                                                                              |
 
 Kit components are headless and mostly controlled: the consumer owns `open` and `value` and maps their `Requested*` / `Picked` / `Toggled` events to its own messages.
 Draw each part with the classes and `data-slot` attributes the React primitive renders.
@@ -280,7 +280,7 @@ Tests sit next to what they test, as `*.test.ts`, and run with the rest of the r
 ### Carrying a change over from React
 
 1.  Make the change in the file of the same name here; a new chart goes into its own file under `src/app/`, with its helpers in a folder of the same name.
-    Copy the pure helpers it needs from `../dashboard` verbatim (with their tests), or apply the same edit to the copies already here.
+    Copy the pure helpers it needs from `../dashboard-react` verbatim (with their tests), or apply the same edit to the copies already here.
 1.  Where the section already derives the chart's data (`commitsChartsOf`, `dependenciesChartOf`), pass that; derive the rest the same way, with `cachedBy`, rather than in `view`.
 1.  Compare with the React dashboard side by side on the same `dashboard.json`, at the same viewport, including hover states and keyboard use.
     Anything that cannot match goes into [Deviations](#deviations-from-the-react-dashboard).

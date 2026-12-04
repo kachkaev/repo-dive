@@ -1,6 +1,6 @@
 /**
  * The dashboard's hover card for a single trigger, on `effect/ui/kit`'s
- * headless Tooltip — the counterpart of ../../../../dashboard's shadcn
+ * headless Tooltip — the counterpart of ../../../../dashboard-react's shadcn
  * Tooltip on Base UI, with the same muted card (surface-2 on a grid-line
  * border) and arrow, so every floating readout shares one appearance.
  *

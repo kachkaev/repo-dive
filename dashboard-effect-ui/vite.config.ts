@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 
 /**
  * The dashboard, built with Effect UI (`--ui effect`, the default). It mirrors
- * the config of the React fallback in ../dashboard/vite.config.ts without
+ * the config of the React fallback in ../dashboard-react/vite.config.ts without
  * React: Effect UI needs no compiler plugin, and its `#ui/dev` import resolves
  * to the production build of the runtime through Vite's own `production`
  * condition.
