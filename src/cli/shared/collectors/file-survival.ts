@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import { listTreeBlobs, runGit } from "../git.ts";
+import { runGit } from "../git.ts";
 import { encodePathRows, normalizePathRows } from "./shared/path-rows.ts";
 import { cohortMonthOf, type Collector } from "./shared/types.ts";
 
@@ -122,10 +122,8 @@ export const fileSurvivalCollector: Collector = {
   version: "2",
   strategy: "tree",
   defaultSampling: "monthly",
-  collect: Effect.fnUntraced(function* ({ repoRoot, sha }) {
-    const files = (yield* listTreeBlobs(repoRoot, sha)).map(
-      (blob) => blob.filePath,
-    );
+  collect: Effect.fnUntraced(function* ({ repoRoot, sha, listTree }) {
+    const files = (yield* listTree()).map((blob) => blob.filePath);
 
     // One pass over the history reachable from the snapshot. `--topo-order`
     // keeps children ahead of parents, so of a delete-and-recreate pair the

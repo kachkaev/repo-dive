@@ -234,15 +234,16 @@ export const directivesCollector: Collector = {
   strategy: "tree",
   scansSourceFiles: true,
   defaultSampling: "all",
-  collect: ({ repoRoot, catalogPath, sha, cacheKey, isSourceFile }) =>
+  collect: ({ repoRoot, catalogPath, listTree, cacheKey, isSourceFile }) =>
     scanTreeWithBlobCache({
       repoRoot,
       catalogPath,
-      sha,
+      listTree,
       collectorName: "directives",
       cacheKey,
       isSourceFile,
       scanContent: scanFileForDirectives,
+      emptyResult: emptyOutput(),
     }).pipe(
       Effect.map((files) => mergeDirectives(files.map((file) => file.result))),
     ),

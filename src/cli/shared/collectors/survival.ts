@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import { listTreeBlobs, runGit, type TreeBlob } from "../git.ts";
+import { runGit, type TreeBlob } from "../git.ts";
 import { encodePathRows, normalizePathRows } from "./shared/path-rows.ts";
 import { maxBlobBytes } from "./shared/tree-scan.ts";
 import { cohortMonthOf, type Collector } from "./shared/types.ts";
@@ -106,11 +106,13 @@ export const survivalCollector: Collector = {
   strategy: "tree",
   scansSourceFiles: true,
   defaultSampling: "monthly",
-  collect: Effect.fnUntraced(function* ({ repoRoot, sha, isSourceFile }) {
-    const files = selectBlameableFiles(
-      yield* listTreeBlobs(repoRoot, sha),
-      isSourceFile,
-    );
+  collect: Effect.fnUntraced(function* ({
+    repoRoot,
+    sha,
+    isSourceFile,
+    listTree,
+  }) {
+    const files = selectBlameableFiles(yield* listTree(), isSourceFile);
 
     const tallies = yield* Effect.forEach(
       files,
