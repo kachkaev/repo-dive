@@ -6,8 +6,8 @@ import { formatCount } from "./shared/format.ts";
  * its count, its label, and a thin bar beneath the label on a scale shared by
  * the whole list. Labels wrap rather than truncate, since a rule name cut short
  * can hide which plugin it belongs to. Past ten items, from medium screens
- * up, the list flows into two columns, down the first and then the second, so the ranking still reads
- * top to bottom.
+ * up, the list flows into two columns, down the first and then the second,
+ * so the ranking still reads top to bottom.
  */
 export function BarList({
   items,
