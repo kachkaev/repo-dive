@@ -3,7 +3,7 @@ import { registerHooks } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { Effect, Predicate } from "effect";
+import { Data, Effect, Predicate } from "effect";
 
 import {
   builtInFilePurposes,
@@ -662,6 +662,27 @@ const registerSelfResolutionFallback = (): void => {
   });
 };
 
+/** `repo-dive.config.*` exists but could not be imported. */
+class ConfigImportError extends Data.TaggedError("ConfigImportError")<{
+  readonly configPath: string;
+  readonly cause: unknown;
+}> {
+  override get message(): string {
+    return `Failed to load ${path.basename(this.configPath)}: ${
+      this.cause instanceof Error ? this.cause.message : String(this.cause)
+    }`;
+  }
+}
+
+/** `repo-dive.config.*` was imported but does not describe a valid config. */
+class InvalidConfigError extends Data.TaggedError("InvalidConfigError")<{
+  readonly cause: Error;
+}> {
+  override get message(): string {
+    return this.cause.message;
+  }
+}
+
 /**
  * Loads `repo-dive.config.*` from the analyzed repo root, if present.
  *
@@ -673,12 +694,10 @@ const registerSelfResolutionFallback = (): void => {
  */
 export const loadConfig = Effect.fn("loadConfig")(function* (
   repoRoot: string,
-): Effect.fn.Return<ResolvedConfig, Error> {
-  const configPath = yield* Effect.tryPromise({
-    try: () => firstExistingConfigPath(repoRoot),
-    catch: (error) =>
-      error instanceof Error ? error : new Error(String(error)),
-  });
+): Effect.fn.Return<ResolvedConfig, ConfigImportError | InvalidConfigError> {
+  const configPath = yield* Effect.promise(() =>
+    firstExistingConfigPath(repoRoot),
+  );
   if (configPath === undefined) {
     return resolveConfig({}, repoRoot);
   }
@@ -689,25 +708,22 @@ export const loadConfig = Effect.fn("loadConfig")(function* (
       const module: unknown = await import(pathToFileURL(configPath).href);
       return Predicate.isObject(module) ? prop(module, "default") : undefined;
     },
-    catch: (error) =>
-      new Error(
-        `Failed to load ${path.basename(configPath)}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      ),
+    catch: (cause) => new ConfigImportError({ configPath, cause }),
   });
 
   if (raw === undefined) {
-    return yield* Effect.fail(
-      configError(
+    return yield* new InvalidConfigError({
+      cause: configError(
         `${path.basename(configPath)} must \`export default defineConfig(...)\`.`,
       ),
-    );
+    });
   }
 
   return yield* Effect.try({
     try: () => resolveConfig(raw, repoRoot),
-    catch: (error) =>
-      error instanceof Error ? error : new Error(String(error)),
+    catch: (cause) =>
+      new InvalidConfigError({
+        cause: cause instanceof Error ? cause : new Error(String(cause)),
+      }),
   });
 });

@@ -80,7 +80,7 @@ it.effect("stays quiet while regular lines keep coming", () =>
         yield* log("Scanned 250/500 commits");
         yield* Effect.sleep(heartbeatIntervalMs - 1);
         yield* log("Scanned 500/500 commits");
-        yield* Effect.never;
+        return yield* Effect.never;
       }),
     );
 
