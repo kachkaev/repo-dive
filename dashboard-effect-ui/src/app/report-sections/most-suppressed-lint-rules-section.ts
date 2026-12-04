@@ -1,6 +1,12 @@
 import type { DashboardData } from "../../data.ts";
 import { BarList } from "../bar-list.ts";
-import { Section, type SectionHeading } from "../shared/primitives.ts";
+import { cn } from "../shared/cn.ts";
+import { Legend, Section, type SectionHeading } from "../shared/primitives.ts";
+import {
+  linterColors,
+  ruleSegmentsOf,
+  shownLintersOf,
+} from "./shared/linters.ts";
 import type { ReportSection } from "./shared/report-section.ts";
 
 export const mostSuppressedLintRulesSectionOf = (
@@ -18,6 +24,7 @@ export const mostSuppressedLintRulesSectionOf = (
     annotation:
       data.config?.charts?.annotations?.["most-suppressed-eslint-rules"],
   };
+  const shownLinters = shownLintersOf(data.topRules);
   return {
     id: "most-suppressed-eslint-rules",
     skeleton: heading,
@@ -30,9 +37,18 @@ export const mostSuppressedLintRulesSectionOf = (
               id: row.rule,
               label: row.rule,
               value: row.count,
+              segments: ruleSegmentsOf(row),
             })),
-            color: "var(--series-6)",
           }),
+          shownLinters.length > 0
+            ? Legend(h, {
+                items: shownLinters.map((linter) => ({
+                  label: `${linter} disables`,
+                  color: linterColors[linter],
+                })),
+                marginClass: cn("mt-3"),
+              })
+            : undefined,
         ],
       }).key(key),
   };

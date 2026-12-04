@@ -927,8 +927,12 @@ test.concurrent(
         blockCoveredLines: 2,
       });
       expect(arrayAt(dashboard, "topRules")).toStrictEqual([
-        { rule: "no-console", count: 2 },
-        { rule: "typescript/no-explicit-any", count: 1 },
+        { rule: "no-console", count: 2, byLinter: { eslint: 1, oxlint: 1 } },
+        {
+          rule: "typescript/no-explicit-any",
+          count: 1,
+          byLinter: { oxlint: 1 },
+        },
       ]);
     } finally {
       rmSync(repoPath, { force: true, recursive: true });

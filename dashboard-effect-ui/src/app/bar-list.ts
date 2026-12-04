@@ -10,6 +10,20 @@ export type BarListItem = {
   href?: string | undefined;
   /** Per-item bar color (e.g. a contributor-kind color); wins over `color`. */
   color?: string | undefined;
+  /**
+   * Splits the bar into stacked parts, left to right, that sum to `value`
+   * (e.g. a rule's suppressions per linter). Wins over both colors.
+   */
+  segments?: readonly BarListSegment[] | undefined;
+};
+
+type BarListSegment = {
+  /** Stable, unique within its item. */
+  key: string;
+  value: number;
+  color: string;
+  /** The browser's own tooltip for the part, e.g. its count spelled out. */
+  title?: string | undefined;
 };
 
 /**
@@ -64,12 +78,38 @@ export const BarList = <M>(
           h.span
             .class("relative h-4 flex-1 rounded-xs bg-(--surface-2)")
             .children(
+              // Each part grows from a zero basis in proportion to its value,
+              // so the parts split the bar's width exactly; a 1px gap keeps
+              // two neighbors apart when their colors sit close.
               h.span
-                .class("absolute inset-y-0 left-0 rounded-xs opacity-90")
+                .class(
+                  "absolute inset-y-0 left-0 flex gap-px overflow-hidden rounded-xs opacity-90",
+                )
                 .style({
                   width: `${Math.max(0.5, (item.value / max) * 100)}%`,
-                  background: item.color ?? barColor,
-                }),
+                })
+                .children(
+                  (item.segments?.length
+                    ? item.segments
+                    : [
+                        {
+                          key: "value",
+                          value: item.value,
+                          color: item.color ?? barColor,
+                          title: undefined,
+                        },
+                      ]
+                  ).map((segment) =>
+                    h.span
+                      .key(segment.key)
+                      .class("basis-0")
+                      .attr("title", segment.title)
+                      .style({
+                        flexGrow: String(segment.value),
+                        background: segment.color,
+                      }),
+                  ),
+                ),
             ),
           h.span
             .class("w-12 text-right text-xs font-medium tabular-nums")
