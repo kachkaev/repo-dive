@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { NodeServices } from "@effect/platform-node";
 import { expect, it, test } from "@effect/vitest";
 import { Effect } from "effect";
 
@@ -24,7 +25,9 @@ const setupIn = Effect.fn("setupIn")(function* (
         "utf8",
       );
     }
-    return yield* readRepoSetup({ repoRoot, rootFileNames });
+    return yield* readRepoSetup({ repoRoot, rootFileNames }).pipe(
+      Effect.provide(NodeServices.layer),
+    );
   } finally {
     rmSync(repoRoot, { force: true, recursive: true });
   }

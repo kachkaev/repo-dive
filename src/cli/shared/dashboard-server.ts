@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   Console,
   Effect,
+  FileSystem,
   type PlatformError,
   Schema,
   type Scope,
@@ -62,7 +61,14 @@ const assetsDirNames: Record<DashboardUi, string> = {
  * dist/dashboard/ or dist/dashboard-react/), or, when the CLI runs from source
  * (src/cli/shared/…), in the repo's dist/. Undefined until built.
  */
-export const resolveAssetsDir = (ui: DashboardUi): string | undefined => {
+export const resolveAssetsDir = Effect.fnUntraced(function* (
+  ui: DashboardUi,
+): Effect.fn.Return<
+  string | undefined,
+  PlatformError.PlatformError,
+  FileSystem.FileSystem
+> {
+  const fs = yield* FileSystem.FileSystem;
   const dirName = assetsDirNames[ui];
   // The folder name is joined outside `new URL(…, import.meta.url)` on
   // purpose: Vite rewrites a template literal there into a glob over the
@@ -77,10 +83,13 @@ export const resolveAssetsDir = (ui: DashboardUi): string | undefined => {
       dirName,
     ),
   ];
-  return candidates.find((candidate) =>
-    existsSync(path.join(candidate, "index.html")),
-  );
-};
+  for (const candidate of candidates) {
+    if (yield* fs.exists(path.join(candidate, "index.html"))) {
+      return candidate;
+    }
+  }
+  return undefined;
+});
 
 export const assetsUnavailableError = (
   ui: DashboardUi,
@@ -124,54 +133,74 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
   readonly port: number;
   readonly open: boolean;
   readonly ui: DashboardUi;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const config = yield* loadConfig(repoRoot);
   const dataPath = path.join(config.catalogPath, "index", "dashboard.json");
-  if (!existsSync(dataPath)) {
+  const fs = yield* FileSystem.FileSystem;
+  if (!(yield* fs.exists(dataPath))) {
     return yield* new DashboardUnavailableError({
       reason: `No dashboard data at ${dataPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
     });
   }
 
-  const assetsDir = resolveAssetsDir(ui);
+  const assetsDir = yield* resolveAssetsDir(ui);
   if (assetsDir === undefined) {
     return yield* assetsUnavailableError(ui);
   }
 
+  /** What a request gets: its file's type and contents. */
+  const resolveResponse = Effect.fnUntraced(function* (requestPath: string) {
+    if (requestPath === "/dashboard.json") {
+      return {
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        },
+        body: yield* fs.readFile(dataPath),
+      };
+    }
+
+    const relativePath = requestPath === "/" ? "index.html" : requestPath;
+    const filePath = path.join(assetsDir, relativePath);
+    // Keep requests inside the assets dir; anything else gets the app shell.
+    const safePath =
+      filePath.startsWith(assetsDir) && (yield* fs.exists(filePath))
+        ? filePath
+        : path.join(assetsDir, "index.html");
+    return {
+      headers: {
+        "content-type":
+          mimeTypes[path.extname(safePath)] ?? "application/octet-stream",
+      },
+      body: yield* fs.readFile(safePath),
+    };
+  });
+
+  // Node calls the request handler outside any fiber, so each request runs
+  // as its own one.
+  const runFork = Effect.runForkWith(yield* Effect.context());
   const server = http.createServer((request, response) => {
-    void (async () => {
-      const requestPath = new URL(request.url ?? "/", "http://localhost")
-        .pathname;
-
-      try {
-        if (requestPath === "/dashboard.json") {
-          response.writeHead(200, {
-            "content-type": "application/json",
-            "cache-control": "no-store",
-          });
-          response.end(await readFile(dataPath));
-          return;
-        }
-
-        const relativePath = requestPath === "/" ? "index.html" : requestPath;
-        const filePath = path.join(assetsDir, relativePath);
-        // Keep requests inside the assets dir; anything else gets the app shell.
-        const safePath =
-          filePath.startsWith(assetsDir) && existsSync(filePath)
-            ? filePath
-            : path.join(assetsDir, "index.html");
-
-        response.writeHead(200, {
-          "content-type":
-            mimeTypes[path.extname(safePath)] ?? "application/octet-stream",
-        });
-        response.end(await readFile(safePath));
-      } catch (error) {
-        response.writeHead(500, { "content-type": "text/plain" });
-        response.end(String(error));
-      }
-    })();
+    const requestPath = new URL(request.url ?? "/", "http://localhost")
+      .pathname;
+    runFork(
+      resolveResponse(requestPath).pipe(
+        Effect.match({
+          onSuccess: ({ headers, body }) => {
+            response.writeHead(200, headers);
+            response.end(body);
+          },
+          onFailure: (error) => {
+            response.writeHead(500, { "content-type": "text/plain" });
+            response.end(String(error));
+          },
+        }),
+      ),
+    );
   });
 
   // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- the callback effect genuinely succeeds with no value

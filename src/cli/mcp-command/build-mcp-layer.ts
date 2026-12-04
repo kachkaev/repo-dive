@@ -1,5 +1,5 @@
 import { NodeStdio } from "@effect/platform-node";
-import { Effect, Layer, Logger, Schema } from "effect";
+import { Effect, type FileSystem, Layer, Logger, Schema } from "effect";
 import { McpProtocol, McpServer, Tool, Toolkit } from "effect/ai";
 import type { ChildProcessSpawner } from "effect/process";
 
@@ -90,7 +90,7 @@ export const buildMcpLayer = Effect.fn("buildMcpLayer")(function* (
 ): Effect.fn.Return<
   Layer.Layer<never, Error>,
   Error,
-  ChildProcessSpawner.ChildProcessSpawner
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
 > {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const { catalogPath } = yield* loadConfig(repoRoot);

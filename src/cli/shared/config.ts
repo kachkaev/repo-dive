@@ -1,9 +1,14 @@
-import { access } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { Effect, Predicate, Schema } from "effect";
+import {
+  Effect,
+  FileSystem,
+  type PlatformError,
+  Predicate,
+  Schema,
+} from "effect";
 
 import {
   builtInFilePurposes,
@@ -593,20 +598,16 @@ export const resolveConfig = (
   };
 };
 
-const firstExistingConfigPath = async (
-  repoRoot: string,
-): Promise<string | undefined> => {
+const firstExistingConfigPath = Effect.fnUntraced(function* (repoRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
   for (const fileName of configFileNames) {
     const candidate = path.join(repoRoot, fileName);
-    try {
-      await access(candidate);
+    if (yield* fs.exists(candidate)) {
       return candidate;
-    } catch {
-      // Try the next candidate.
     }
   }
-  return undefined;
-};
+  return;
+});
 
 const isRepoDiveSpecifier = (specifier: string): boolean =>
   specifier === "repo-dive" || specifier.startsWith("repo-dive/");
@@ -701,22 +702,22 @@ class InvalidConfigError extends Schema.TaggedError<InvalidConfigError>()(
  */
 export const loadConfig = Effect.fn("loadConfig")(function* (
   repoRoot: string,
-): Effect.fn.Return<ResolvedConfig, ConfigImportError | InvalidConfigError> {
-  const configPath = yield* Effect.promise(() =>
-    firstExistingConfigPath(repoRoot),
-  );
+): Effect.fn.Return<
+  ResolvedConfig,
+  ConfigImportError | InvalidConfigError | PlatformError.PlatformError,
+  FileSystem.FileSystem
+> {
+  const configPath = yield* firstExistingConfigPath(repoRoot);
   if (configPath === undefined) {
     return resolveConfig({}, repoRoot);
   }
 
   yield* Effect.sync(registerSelfResolutionFallback);
-  const raw = yield* Effect.tryPromise({
-    try: async (): Promise<unknown> => {
-      const module: unknown = await import(pathToFileURL(configPath).href);
-      return Predicate.isObject(module) ? prop(module, "default") : undefined;
-    },
+  const module = yield* Effect.tryPromise({
+    try: (): Promise<unknown> => import(pathToFileURL(configPath).href),
     catch: (cause) => new ConfigImportError({ configPath, cause }),
   });
+  const raw = Predicate.isObject(module) ? prop(module, "default") : undefined;
 
   if (raw === undefined) {
     return yield* new InvalidConfigError({

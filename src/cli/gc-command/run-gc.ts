@@ -1,7 +1,6 @@
-import { readdir, rm } from "node:fs/promises";
 import path from "node:path";
 
-import { Console, Effect, type Terminal } from "effect";
+import { Console, Effect, FileSystem, type Terminal } from "effect";
 import { Prompt } from "effect/cli";
 import type { ChildProcessSpawner } from "effect/process";
 
@@ -20,21 +19,16 @@ import { loadConfig } from "../shared/config.ts";
 import { runGit } from "../shared/git.ts";
 import { listMainlineShas, resolveRepoRoot } from "../shared/scan.ts";
 
-const readdirIfExists = (dirPath: string) =>
-  Effect.tryPromise(async () => {
-    try {
-      return await readdir(dirPath);
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "ENOENT"
-      ) {
-        return [];
-      }
-      throw error;
-    }
-  });
+const readdirIfExists = Effect.fnUntraced(function* (dirPath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs
+    .readDirectory(dirPath)
+    .pipe(
+      Effect.catchReason("PlatformError", "NotFound", () =>
+        Effect.succeed<string[]>([]),
+      ),
+    );
+});
 
 type StaleOutput = {
   readonly sha: string;
@@ -64,7 +58,11 @@ type GcPlan = {
 
 const buildPlan = Effect.fn("buildPlan")(function* (
   repoRoot: string,
-): Effect.fn.Return<GcPlan, Error, ChildProcessSpawner.ChildProcessSpawner> {
+): Effect.fn.Return<
+  GcPlan,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const config = yield* loadConfig(repoRoot);
   const catalogPath = config.catalogPath;
   const commitsPath = path.join(catalogPath, "commits");
@@ -161,30 +159,31 @@ const buildPlan = Effect.fn("buildPlan")(function* (
   };
 });
 
-const removePaths = (
+const removePaths = Effect.fnUntraced(function* (
   paths: readonly string[],
   dryRun: boolean,
-): Effect.Effect<void, Error> =>
-  dryRun
-    ? Effect.void
-    : Effect.forEach(
-        paths,
-        (target) =>
-          Effect.tryPromise(() => rm(target, { force: true, recursive: true })),
-        { concurrency: 8, discard: true },
-      );
+): Effect.fn.Return<void, Error, FileSystem.FileSystem> {
+  if (dryRun) {
+    return;
+  }
+  const fs = yield* FileSystem.FileSystem;
+  yield* Effect.forEach(
+    paths,
+    (target) => fs.remove(target, { force: true, recursive: true }),
+    { concurrency: 8, discard: true },
+  );
+});
 
 /** Removes commit dirs that became empty after collector-output removal. */
 const pruneEmptyCommitDirs = Effect.fn("pruneEmptyCommitDirs")(function* (
   commitsPath: string,
-): Effect.fn.Return<number, Error> {
+): Effect.fn.Return<number, Error, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
   let pruned = 0;
   for (const sha of yield* readdirIfExists(commitsPath)) {
     const commitDir = path.join(commitsPath, sha);
     if ((yield* readdirIfExists(commitDir)).length === 0) {
-      yield* Effect.tryPromise(() =>
-        rm(commitDir, { force: true, recursive: true }),
-      );
+      yield* fs.remove(commitDir, { force: true, recursive: true });
       pruned += 1;
     }
   }

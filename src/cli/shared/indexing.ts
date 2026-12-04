@@ -1,8 +1,7 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { Console, Effect, Schema } from "effect";
+import { Console, Effect, FileSystem, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import type { ContributorKind } from "../../config.ts";
@@ -26,6 +25,7 @@ import { parseIdentity } from "./indexing/parse-identity.ts";
 import { readMailmap } from "./indexing/read-mailmap.ts";
 import { readRemoteUrl } from "./indexing/remote.ts";
 import { languageOfExtension } from "./languages.ts";
+import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
 import { listCommits, listLineages, resolveRepoRoot } from "./scan.ts";
 
 class NoCollectedCommitsError extends Schema.TaggedError<NoCollectedCommitsError>()(
@@ -752,7 +752,11 @@ export const runIndex = Effect.fn("runIndex")(function* ({
   repoPath,
 }: {
   readonly repoPath: string;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const config = yield* loadConfig(repoRoot);
   const catalogPath = config.catalogPath;
@@ -771,14 +775,11 @@ export const runIndex = Effect.fn("runIndex")(function* ({
     }
   }
   const remoteUrl = yield* readRemoteUrl(repoRoot);
+  const fs = yield* FileSystem.FileSystem;
   const catalogShas = new Set(
-    yield* Effect.tryPromise(async () => {
-      try {
-        return await readdir(commitsPath);
-      } catch {
-        return [];
-      }
-    }),
+    yield* fs
+      .readDirectory(commitsPath)
+      .pipe(Effect.orElseSucceed((): string[] => [])),
   );
 
   // Oldest first so every derived series is naturally chronological, ordered
@@ -804,14 +805,14 @@ export const runIndex = Effect.fn("runIndex")(function* ({
   const readOutcomes = yield* Effect.forEach(
     orderedCommits,
     (commit) =>
-      Effect.tryPromise(async () => {
+      Effect.gen(function* () {
         const commitDir = path.join(commitsPath, commit.hash);
         const onMainline = lineageBySha.has(commit.hash);
         const factsByCollector = new Map<string, readonly Fact[]>();
         let unknownCollectorDirs = 0;
         let offMainlineSnapshots = 0;
         let incompleteOutputs = 0;
-        for (const collectorName of await readdir(commitDir)) {
+        for (const collectorName of yield* fs.readDirectory(commitDir)) {
           const collector = registry.get(collectorName);
           if (!collector) {
             unknownCollectorDirs += 1;
@@ -825,35 +826,30 @@ export const runIndex = Effect.fn("runIndex")(function* ({
             offMainlineSnapshots += 1;
             continue;
           }
-          let raw: unknown;
-          try {
-            raw = JSON.parse(
-              await readFile(
-                path.join(commitDir, collectorName, "output.json"),
-                "utf8",
+          const text = yield* fs
+            .readFileString(path.join(commitDir, collectorName, "output.json"))
+            .pipe(
+              Effect.catchReason(
+                "PlatformError",
+                "NotFound",
+                () => Effect.undefined,
               ),
             );
-          } catch (error) {
-            // A scan cut short can leave a collector folder without its
-            // output, and catalogs from before writes became atomic can hold
-            // a truncated one. Neither should cost the rest of the cube.
-            if (
-              error instanceof SyntaxError ||
-              (error instanceof Error &&
-                "code" in error &&
-                error.code === "ENOENT")
-            ) {
-              incompleteOutputs += 1;
-              continue;
-            }
-            throw error;
+          const raw =
+            text === undefined ? undefined : parseJsonOrUndefined(text);
+          // A scan cut short can leave a collector folder without its output,
+          // and catalogs from before writes became atomic can hold a
+          // truncated one. Neither should cost the rest of the cube.
+          if (raw === undefined) {
+            incompleteOutputs += 1;
+            continue;
           }
-          factsByCollector.set(
-            collectorName,
+          const facts = yield* Effect.try(() =>
             collector.normalize(raw, {
               classifyFile: config.filePurposes.classify,
             }),
           );
+          factsByCollector.set(collectorName, facts);
         }
         const facts: CommitFacts = {
           sha: commit.hash,
@@ -915,10 +911,10 @@ export const runIndex = Effect.fn("runIndex")(function* ({
   );
 
   const indexDir = path.join(catalogPath, "index");
-  yield* Effect.tryPromise(() => mkdir(indexDir, { recursive: true }));
+  yield* fs.makeDirectory(indexDir, { recursive: true });
 
   const dbPath = path.join(indexDir, "metrics.sqlite");
-  yield* Effect.tryPromise(() => rm(dbPath, { force: true }));
+  yield* fs.remove(dbPath, { force: true });
   const factCount = yield* Effect.try(() => writeSqlite(dbPath, commitFacts));
 
   const dashboardData = buildDashboardData(
@@ -929,9 +925,7 @@ export const runIndex = Effect.fn("runIndex")(function* ({
     (sha) => lineageBySha.get(sha),
   );
   const dashboardPath = path.join(indexDir, "dashboard.json");
-  yield* Effect.tryPromise(() =>
-    writeFile(dashboardPath, JSON.stringify(dashboardData), "utf8"),
-  );
+  yield* fs.writeFileString(dashboardPath, JSON.stringify(dashboardData));
 
   yield* Console.log(
     [

@@ -9,6 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 
+import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
@@ -54,7 +55,10 @@ it.effect("checkIgnoreFiles picks up dotfiles ending in ignore, sorted", () => {
       ".gitignore",
       ".prettierignore",
     ]);
-  }).pipe(Effect.ensuring(cleanup(repoRoot)));
+  }).pipe(
+    Effect.ensuring(cleanup(repoRoot)),
+    Effect.provide(NodeServices.layer),
+  );
 });
 
 it.effect("checkIgnoreFiles says what each root ignore file needs", () => {
@@ -72,7 +76,10 @@ it.effect("checkIgnoreFiles says what each root ignore file needs", () => {
       { name: ".dockerignore", outcome: "listed" },
       { name: ".gitignore", outcome: "missing", entry: ".repo-dive" },
     ]);
-  }).pipe(Effect.ensuring(cleanup(repoRoot)));
+  }).pipe(
+    Effect.ensuring(cleanup(repoRoot)),
+    Effect.provide(NodeServices.layer),
+  );
 });
 
 it.effect(
@@ -109,7 +116,10 @@ it.effect(
           reason: "prettier reads .gitignore as well",
         },
       ]);
-    }).pipe(Effect.ensuring(cleanup(repoRoot)));
+    }).pipe(
+      Effect.ensuring(cleanup(repoRoot)),
+      Effect.provide(NodeServices.layer),
+    );
   },
 );
 
@@ -156,7 +166,10 @@ it.effect("addIgnoreEntry writes a line the file then covers", () => {
     for (const status of statuses) {
       expect(status.outcome, status.name).toBe("listed");
     }
-  }).pipe(Effect.ensuring(cleanup(repoRoot)));
+  }).pipe(
+    Effect.ensuring(cleanup(repoRoot)),
+    Effect.provide(NodeServices.layer),
+  );
 });
 
 it.effect(
@@ -192,6 +205,9 @@ it.effect(
       // The command's work is already done by the time the warning runs, so a
       // failed check must mean "no warning", never a failed command.
       yield* warnAboutIgnoreFiles({ repoRoot, config });
-    }).pipe(Effect.ensuring(cleanup(repoRoot)));
+    }).pipe(
+      Effect.ensuring(cleanup(repoRoot)),
+      Effect.provide(NodeServices.layer),
+    );
   },
 );

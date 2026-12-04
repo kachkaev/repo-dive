@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Effect, Predicate } from "effect";
+import { Effect, FileSystem, Predicate } from "effect";
 
 /**
  * Not every ignore file at the root wants the catalog spelled out in it. Some
@@ -24,11 +23,11 @@ const flatEslintConfigPattern = /^eslint\.config\.[cm]?[jt]s$/;
  */
 const readManifest = (
   repoRoot: string,
-): Effect.Effect<Record<string, unknown>> =>
-  Effect.tryPromise(async () => {
-    const parsed: unknown = JSON.parse(
-      await readFile(path.join(repoRoot, "package.json"), "utf8"),
-    );
+): Effect.Effect<Record<string, unknown>, never, FileSystem.FileSystem> =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const text = yield* fs.readFileString(path.join(repoRoot, "package.json"));
+    const parsed = yield* Effect.try((): unknown => JSON.parse(text));
     return Predicate.isObject(parsed) ? parsed : {};
   }).pipe(Effect.orElseSucceed(() => ({})));
 
@@ -96,7 +95,7 @@ export const readRepoSetup = Effect.fn("readRepoSetup")(function* ({
 }: {
   readonly repoRoot: string;
   readonly rootFileNames: readonly string[];
-}): Effect.fn.Return<RepoSetup> {
+}): Effect.fn.Return<RepoSetup, never, FileSystem.FileSystem> {
   const manifest = yield* readManifest(repoRoot);
 
   return {

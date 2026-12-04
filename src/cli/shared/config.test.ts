@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { NodeServices } from "@effect/platform-node";
 import { expect, it, test } from "@effect/vitest";
 import { Effect } from "effect";
 
@@ -427,6 +428,7 @@ it.effect("loadConfig returns defaults when no config file exists", () => {
     const resolved = yield* loadConfig(dir);
     expect(resolved.maxInCharts).toBe(defaultMaxInCharts);
   }).pipe(
+    Effect.provide(NodeServices.layer),
     Effect.ensuring(
       Effect.sync(() => {
         rmSync(dir, { force: true, recursive: true });
@@ -448,6 +450,7 @@ it.effect("loadConfig imports a .mjs config file", () => {
       "a@x.example",
     );
   }).pipe(
+    Effect.provide(NodeServices.layer),
     Effect.ensuring(
       Effect.sync(() => {
         rmSync(dir, { force: true, recursive: true });
@@ -468,6 +471,7 @@ it.effect(
       const error = yield* Effect.flip(loadConfig(dir));
       expect(error.message).toMatch(/Invalid repo-dive config/);
     }).pipe(
+      Effect.provide(NodeServices.layer),
       Effect.ensuring(
         Effect.sync(() => {
           rmSync(dir, { force: true, recursive: true });
@@ -484,6 +488,7 @@ const loadConfigFailureMessage = (configSource: string) => {
     const error = yield* Effect.flip(loadConfig(dir));
     return error.message;
   }).pipe(
+    Effect.provide(NodeServices.layer),
     Effect.ensuring(
       Effect.sync(() => {
         rmSync(dir, { force: true, recursive: true });

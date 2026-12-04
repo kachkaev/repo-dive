@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { Console, Effect } from "effect";
+import { Console, Effect, type FileSystem } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { loadConfig } from "../shared/config.ts";
@@ -21,7 +21,11 @@ export const runIgnore = Effect.fn("runIgnore")(function* ({
 }: {
   readonly repoPath: string;
   readonly dryRun: boolean;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const config = yield* loadConfig(repoRoot);
   const { catalogRelativePath } = config;

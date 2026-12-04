@@ -9,6 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 
+import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
@@ -53,7 +54,10 @@ it.effect("openCatalog scaffolds a self-ignoring catalog", () => {
     expect(catalog.rootPath).toBe(path.join(repoRoot, defaultCatalogDirName));
     expect(existsSync(path.join(catalog.rootPath, "catalog.json"))).toBe(true);
     expect(existsSync(path.join(catalog.rootPath, ".gitignore"))).toBe(true);
-  }).pipe(Effect.ensuring(cleanup(repoRoot)));
+  }).pipe(
+    Effect.ensuring(cleanup(repoRoot)),
+    Effect.provide(NodeServices.layer),
+  );
 });
 
 it.effect(
@@ -74,7 +78,10 @@ it.effect(
       expect(readFileSync(path.join(catalogPath, ".gitignore"), "utf8")).toBe(
         "custom\n",
       );
-    }).pipe(Effect.ensuring(cleanup(repoRoot)));
+    }).pipe(
+      Effect.ensuring(cleanup(repoRoot)),
+      Effect.provide(NodeServices.layer),
+    );
   },
 );
 
@@ -88,7 +95,10 @@ it.effect("openCatalog points at a catalog left by the former name", () => {
     expect(error.message).toMatch(/left by repo-insighter/);
     // Bailing out must not leave a half-made catalog that hides the old one.
     expect(existsSync(path.join(repoRoot, defaultCatalogDirName))).toBe(false);
-  }).pipe(Effect.ensuring(cleanup(repoRoot)));
+  }).pipe(
+    Effect.ensuring(cleanup(repoRoot)),
+    Effect.provide(NodeServices.layer),
+  );
 });
 
 it.effect(
@@ -102,6 +112,9 @@ it.effect(
 
       const catalog = yield* openDefaultCatalog(repoRoot);
       expect(catalog.rootPath).toBe(path.join(repoRoot, defaultCatalogDirName));
-    }).pipe(Effect.ensuring(cleanup(repoRoot)));
+    }).pipe(
+      Effect.ensuring(cleanup(repoRoot)),
+      Effect.provide(NodeServices.layer),
+    );
   },
 );

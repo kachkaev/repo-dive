@@ -1,8 +1,9 @@
+// eslint-disable-next-line no-restricted-imports -- executeQuery is synchronous SQLite code, shared with the MCP server
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { Console, Effect, Schema } from "effect";
+import { Console, Effect, type FileSystem, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { causeMessage } from "./cause-message.ts";
@@ -126,7 +127,11 @@ export const runQuery = Effect.fn("runQuery")(function* ({
   readonly repoPath: string;
   readonly sql: string;
   readonly json: boolean;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const { catalogPath } = yield* loadConfig(repoRoot);
   const result = yield* query(catalogPath, sql);

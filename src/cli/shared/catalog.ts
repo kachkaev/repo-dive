@@ -1,10 +1,10 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { DateTime, Effect, Predicate, Schema } from "effect";
+import { DateTime, Effect, FileSystem, Predicate, Schema } from "effect";
 
 import type { Collector } from "./collectors.ts";
 import { defaultCatalogDirName } from "./config.ts";
+import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
 
 /** Catalog folder used before the tool was renamed from repo-insighter in 0.4.0. */
 const legacyCatalogDirName = ".repo-insighter";
@@ -83,34 +83,31 @@ class CatalogFormatError extends Schema.TaggedError<CatalogFormatError>()(
  * truncated one. A temporary file a cut-short write leaves behind is reused by
  * the next write of the same file.
  */
-const writeText = (filePath: string, text: string) =>
-  Effect.tryPromise(async () => {
-    const temporaryPath = `${filePath}.tmp`;
-    await writeFile(temporaryPath, text, "utf8");
-    await rename(temporaryPath, filePath);
-  });
+const writeText = Effect.fnUntraced(function* (filePath: string, text: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const temporaryPath = `${filePath}.tmp`;
+  yield* fs.writeFileString(temporaryPath, text);
+  yield* fs.rename(temporaryPath, filePath);
+});
 
 const writeJson = (filePath: string, value: unknown) =>
   writeText(filePath, `${JSON.stringify(value, undefined, 2)}\n`);
 
-const readTextIfExists = async (
-  filePath: string,
-): Promise<string | undefined> => {
-  try {
-    return await readFile(filePath, "utf8");
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      return undefined;
-    }
-    throw error;
-  }
-};
+const readTextIfExists = Effect.fnUntraced(function* (filePath: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return yield* fs
+    .readFileString(filePath)
+    .pipe(
+      Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined),
+    );
+});
 
-const readJsonIfExists = (filePath: string) =>
-  Effect.tryPromise(async (): Promise<unknown> => {
-    const raw = await readTextIfExists(filePath);
-    return raw === undefined ? undefined : JSON.parse(raw);
-  });
+const readJsonIfExists = Effect.fnUntraced(function* (filePath: string) {
+  const raw = yield* readTextIfExists(filePath);
+  return raw === undefined
+    ? undefined
+    : yield* Effect.try((): unknown => JSON.parse(raw));
+});
 
 /**
  * Like {@link readJsonIfExists}, but a file that does not parse reads as
@@ -118,14 +115,11 @@ const readJsonIfExists = (filePath: string) =>
  * truncated files, and failing on one would fail every scan from then on.
  */
 const readJsonIfIntact = (filePath: string) =>
-  Effect.tryPromise(async (): Promise<unknown> => {
-    const raw = await readTextIfExists(filePath);
-    try {
-      return raw === undefined ? undefined : JSON.parse(raw);
-    } catch {
-      return undefined;
-    }
-  });
+  readTextIfExists(filePath).pipe(
+    Effect.map((raw) =>
+      raw === undefined ? undefined : parseJsonOrUndefined(raw),
+    ),
+  );
 
 const cacheKeyOf = (sidecar: unknown): unknown =>
   typeof sidecar === "object" && sidecar !== null && "cacheKey" in sidecar
@@ -146,7 +140,7 @@ const formatVersionOf = (manifest: unknown): unknown =>
  */
 export const findLegacyCatalog = (
   repoRoot: string,
-): Effect.Effect<string | undefined, Error> => {
+): Effect.Effect<string | undefined, Error, FileSystem.FileSystem> => {
   const legacyRootPath = path.join(repoRoot, legacyCatalogDirName);
   return readJsonIfExists(path.join(legacyRootPath, "catalog.json")).pipe(
     Effect.map((manifest) =>
@@ -167,7 +161,7 @@ export const openCatalog = Effect.fn("openCatalog")(function* ({
 }: {
   readonly repoRoot: string;
   readonly catalogPath: string;
-}): Effect.fn.Return<Catalog, Error> {
+}): Effect.fn.Return<Catalog, Error, FileSystem.FileSystem> {
   const rootPath = catalogPath;
   const manifestPath = path.join(rootPath, "catalog.json");
   const manifest = yield* readJsonIfExists(manifestPath);
@@ -183,26 +177,17 @@ export const openCatalog = Effect.fn("openCatalog")(function* ({
     }
   }
 
-  yield* Effect.tryPromise(() => mkdir(rootPath, { recursive: true }));
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.makeDirectory(rootPath, { recursive: true });
 
   if (manifest === undefined) {
     // `wx`: a .gitignore already sitting in a user-chosen `catalog.dir` is
     // the user's file, not this scaffold's to overwrite.
-    yield* Effect.tryPromise(async () => {
-      try {
-        await writeFile(path.join(rootPath, ".gitignore"), "*\n", {
-          encoding: "utf8",
-          flag: "wx",
-        });
-      } catch (error) {
-        if (
-          !(error instanceof Error && "code" in error) ||
-          error.code !== "EEXIST"
-        ) {
-          throw error;
-        }
-      }
-    });
+    yield* fs
+      .writeFileString(path.join(rootPath, ".gitignore"), "*\n", { flag: "wx" })
+      .pipe(
+        Effect.catchReason("PlatformError", "AlreadyExists", () => Effect.void),
+      );
     const now = yield* DateTime.now;
     yield* writeJson(manifestPath, {
       formatVersion: catalogFormatVersion,
@@ -230,7 +215,7 @@ export const readCollectorCacheKey = (
   catalog: Catalog,
   sha: string,
   collectorName: string,
-): Effect.Effect<unknown, Error> =>
+): Effect.Effect<unknown, Error, FileSystem.FileSystem> =>
   readJsonIfIntact(
     path.join(collectorDir(catalog, sha, collectorName), "collector.json"),
   ).pipe(Effect.map(cacheKeyOf));
@@ -255,7 +240,7 @@ export const isCollected = (
   collector: Collector,
   cacheKey: string,
   sourceRulesKey: string | undefined,
-): Effect.Effect<boolean, Error> =>
+): Effect.Effect<boolean, Error, FileSystem.FileSystem> =>
   readJsonIfIntact(sidecarPath(catalog, sha, collector.name)).pipe(
     Effect.map((sidecar) => {
       if (cacheKeyOf(sidecar) !== cacheKey) {
@@ -278,7 +263,7 @@ export const readSourceFilesPathsKey = (
   sha: string,
   collector: Collector,
   cacheKey: string,
-): Effect.Effect<unknown, Error> =>
+): Effect.Effect<unknown, Error, FileSystem.FileSystem> =>
   readJsonIfIntact(sidecarPath(catalog, sha, collector.name)).pipe(
     Effect.map((sidecar) => {
       const stamp = sourceFilesStampOf(sidecar);
@@ -297,7 +282,7 @@ export const confirmSourceRules = (
   sha: string,
   collector: Collector,
   sourceFiles: SourceFilesStamp,
-): Effect.Effect<void, Error> => {
+): Effect.Effect<void, Error, FileSystem.FileSystem> => {
   const filePath = sidecarPath(catalog, sha, collector.name);
   return readJsonIfIntact(filePath).pipe(
     Effect.flatMap((sidecar) =>
@@ -326,9 +311,10 @@ export const writeCollectorOutput = Effect.fn("writeCollectorOutput")(
     readonly sourceFiles?: SourceFilesStamp | undefined;
     readonly output: unknown;
     readonly durationMs: number;
-  }): Effect.fn.Return<void, Error> {
+  }): Effect.fn.Return<void, Error, FileSystem.FileSystem> {
     const dir = collectorDir(catalog, sha, collector.name);
-    yield* Effect.tryPromise(() => mkdir(dir, { recursive: true }));
+    const fs = yield* FileSystem.FileSystem;
+    yield* fs.makeDirectory(dir, { recursive: true });
     // Unindented: indenting would inflate path-keyed survival rows several times.
     yield* writeText(path.join(dir, "output.json"), JSON.stringify(output));
     const now = yield* DateTime.now;

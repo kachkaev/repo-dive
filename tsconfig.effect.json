@@ -22,8 +22,24 @@
           // is written with Effect.fn or Effect.fnUntraced.
           "effectFnOpportunity": "error",
           // Errors are Schema.TaggedError, as in Effect's own guide.
-          "preferSchemaTaggedError": "warning"
-        }
+          "preferSchemaTaggedError": "warning",
+          // Reading the clock inside an effect goes through Clock/DateTime.
+          "globalDateInEffect": "warning"
+        },
+        "overrides": [
+          {
+            // The CLI's own code composes effects rather than async functions
+            // (and reads files through FileSystem, which ESLint checks).
+            // Tests, the dashboards, scripts and configs are exempt.
+            "include": ["src/**/*.ts"],
+            "exclude": ["**/*.test.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "warning"
+              }
+            }
+          }
+        ]
       }
     ]
   }

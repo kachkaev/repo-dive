@@ -38,8 +38,8 @@ Run that script rather than `pnpm exec tsc`: plain `tsc` ignores the plugin and 
 They cover what `AGENTS.md` asks for and more: floating effects, a missing `return yield*` before an effect that never succeeds, an untyped `Error` or `unknown` in the error channel, a function returning `Effect.gen` instead of using `Effect.fn` and so on.
 [`tsconfig.effect.json`](../../../tsconfig.effect.json), which the CLI's and the dashboard's tsconfig extend, configures them.
 Like Effect's own repository, it makes `effectFnOpportunity` an error, turns the unstable-API warnings off (`effect/cli`, `effect/ui` and the platform services are all unstable) and leaves suggestions out of the check.
-Unlike it, `globalErrorInEffectFailure` stays on, `preferSchemaTaggedError` warns (see [Errors](#errors)) and warnings fail the check, as ESLint's do here.
-Every other rule keeps its default severity.
+Unlike it, `globalErrorInEffectFailure` stays on, `preferSchemaTaggedError` warns (see [Errors](#errors)), `globalDateInEffect` warns (see [Time](#time)), `asyncFunction` warns in the CLI's own code (see [Files](#files)) and warnings fail the check, as ESLint's do here.
+Every other rule keeps its default severity: the rest of the Effect-native ones (`globalDate`, `globalJson`, `nodeBuiltinImport`, …) stay off, as upstream ships them.
 
 Fix what it reports.
 Where a rule misreads deliberate code, disable it for that line with a reason:
@@ -151,11 +151,23 @@ Never mutate captured variables from inside `Effect.map`/`Effect.tap` callbacks 
 
 ## Time
 
-No `Date.now()` or `new Date()` inside effects:
+No `Date.now()` or `new Date()` inside effects (`globalDateInEffect` reports them; pure date maths outside effects may use `Date`):
 
 - Measure durations with `Effect.timed` → `[Duration, A]`, then `Duration.toMillis`.
 - Read the clock with `yield* Clock.currentTimeMillis`.
 - Timestamps: `const now = yield* DateTime.now;` then `DateTime.formatIso(now)`.
+
+## Files
+
+The CLI reads and writes files through `FileSystem` from `effect`, which `NodeServices.layer` provides with the rest, and declares `FileSystem.FileSystem` in `R`.
+Its failures are a typed `PlatformError` that names the reason and the path (`NotFound: FileSystem.readFile (…)`), where a promise wrapped in `Effect.tryPromise` fails with an untyped `UnknownError`.
+
+- Treat a missing file with `Effect.catchReason("PlatformError", "NotFound", …)`, not an `ENOENT` check.
+- ESLint keeps `node:fs` out of `src/` outside tests.
+  The two synchronous SQLite modules ([`blob-cache.ts`](../../../src/cli/shared/blob-cache.ts), [`query.ts`](../../../src/cli/shared/query.ts)) disable the rule with a reason; tests keep `node:fs` for fixtures.
+- `node:path` stays: Effect's `Path` is a service, so pure helpers that join paths would have to become effects to use it.
+- Compose effects rather than `async` functions (`asyncFunction` warns in `src/` outside tests); an unavoidable promise, such as a dynamic `import()`, goes in `Effect.tryPromise`.
+- Code that Node calls outside any fiber, such as the dashboard server's request handler, runs its effect with `Effect.runForkWith(yield* Effect.context<never>())` captured in the surrounding effect.
 
 ## Resources and processes
 

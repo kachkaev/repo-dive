@@ -1,7 +1,6 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Console, Effect } from "effect";
+import { Console, Effect, FileSystem } from "effect";
 
 import type { ResolvedConfig } from "./config.ts";
 import { coversPath } from "./ignore-files/coverage.ts";
@@ -25,16 +24,14 @@ import { withIgnoreEntry } from "./ignore-files/style.ts";
 const ignoreFileNamePattern = /^\..+ignore$/;
 
 /** Names of the files (not directories) sitting at the repository root, sorted. */
-const readRootFileNames = (
-  repoRoot: string,
-): Effect.Effect<readonly string[], Error> =>
-  Effect.tryPromise(async () => {
-    const entries = await readdir(repoRoot, { withFileTypes: true });
-    return entries
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name)
-      .toSorted();
-  });
+const readRootFileNames = Effect.fnUntraced(function* (repoRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const entries = yield* fs.readDirectoryEntries(repoRoot);
+  return entries
+    .filter((entry) => entry.type === "File")
+    .map((entry) => entry.name)
+    .toSorted();
+});
 
 export type IgnoreFileStatus = { readonly name: string } & (
   | { readonly outcome: "listed" }
@@ -55,7 +52,12 @@ export const checkIgnoreFiles = Effect.fn("checkIgnoreFiles")(function* ({
 }: {
   readonly repoRoot: string;
   readonly catalogRelativePath: string;
-}): Effect.fn.Return<readonly IgnoreFileStatus[], Error> {
+}): Effect.fn.Return<
+  readonly IgnoreFileStatus[],
+  Error,
+  FileSystem.FileSystem
+> {
+  const fs = yield* FileSystem.FileSystem;
   const rootFileNames = yield* readRootFileNames(repoRoot);
   const names = rootFileNames.filter((name) =>
     ignoreFileNamePattern.test(name),
@@ -66,18 +68,19 @@ export const checkIgnoreFiles = Effect.fn("checkIgnoreFiles")(function* ({
 
   const setup = yield* readRepoSetup({ repoRoot, rootFileNames });
   return yield* Effect.forEach(names, (name) =>
-    Effect.tryPromise(async (): Promise<IgnoreFileStatus> => {
-      const contents = await readFile(path.join(repoRoot, name), "utf8");
-      if (coversPath(contents, catalogRelativePath)) {
-        return { name, outcome: "listed" };
-      }
-      const reason = redundancyReason({ name, setup });
-      if (reason !== undefined) {
-        return { name, outcome: "redundant", reason };
-      }
-      const { entry } = withIgnoreEntry({ contents, catalogRelativePath });
-      return { name, outcome: "missing", entry };
-    }),
+    fs.readFileString(path.join(repoRoot, name)).pipe(
+      Effect.map((contents): IgnoreFileStatus => {
+        if (coversPath(contents, catalogRelativePath)) {
+          return { name, outcome: "listed" };
+        }
+        const reason = redundancyReason({ name, setup });
+        if (reason !== undefined) {
+          return { name, outcome: "redundant", reason };
+        }
+        const { entry } = withIgnoreEntry({ contents, catalogRelativePath });
+        return { name, outcome: "missing", entry };
+      }),
+    ),
   );
 });
 
@@ -96,13 +99,14 @@ export const addIgnoreEntry = ({
 }: {
   readonly filePath: string;
   readonly catalogRelativePath: string;
-}): Effect.Effect<void, Error> =>
-  Effect.tryPromise(async () => {
+}): Effect.Effect<void, Error, FileSystem.FileSystem> =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
     const { contents } = withIgnoreEntry({
-      contents: await readFile(filePath, "utf8"),
+      contents: yield* fs.readFileString(filePath),
       catalogRelativePath,
     });
-    await writeFile(filePath, contents, "utf8");
+    yield* fs.writeFileString(filePath, contents);
   });
 
 /**
@@ -116,7 +120,7 @@ const missingIgnoreFiles = Effect.fn("missingIgnoreFiles")(function* ({
 }: {
   readonly repoRoot: string;
   readonly config: ResolvedConfig;
-}): Effect.fn.Return<readonly string[], Error> {
+}): Effect.fn.Return<readonly string[], Error, FileSystem.FileSystem> {
   const { catalogRelativePath } = config;
   if (catalogRelativePath === undefined || !config.checkIgnoreFiles) {
     return [];
@@ -140,7 +144,7 @@ export const warnAboutIgnoreFiles = Effect.fn("warnAboutIgnoreFiles")(
   }: {
     readonly repoRoot: string;
     readonly config: ResolvedConfig;
-  }): Effect.fn.Return<void, Error> {
+  }): Effect.fn.Return<void, Error, FileSystem.FileSystem> {
     const { catalogRelativePath } = config;
     if (catalogRelativePath === undefined) {
       return;
