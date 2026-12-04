@@ -65,7 +65,9 @@ const fetchBlobContents = (
 /**
  * Parsed results memo shared across commits within one process (see the twin
  * in {@link ./tree-scan.ts}). Successive commits usually share their lockfiles
- * verbatim, so this keeps repeated scans off the hot path.
+ * verbatim, so this keeps repeated scans off the hot path. Commits are scanned
+ * concurrently and any of them may clear it, so a scan reads it only before
+ * its first yield.
  */
 const parsedMemo = new Map<string, unknown>();
 const parsedMemoCapacity = 10_000;
@@ -114,8 +116,7 @@ export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
     parsedMemo.clear();
   }
 
-  // This call's results by blob sha, apart from the shared memo: a commit
-  // scanned concurrently may clear the memo while this one waits on git.
+  // This call's results by blob sha, kept apart from the shared memo.
   const found = new Map<string, unknown>();
   const remember = (blobSha: string, result: unknown) => {
     found.set(blobSha, result);
@@ -132,14 +133,15 @@ export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
   }
 
   // Second level: the on-disk cache survives across runs.
-  const cachedRaw = cache.getMany(collectorName, cacheKey, [...unseenShas]);
+  const unseen = [...unseenShas];
+  const cachedRaw = cache.getMany(collectorName, cacheKey, unseen);
   for (const [blobSha, raw] of cachedRaw) {
     remember(blobSha, JSON.parse(raw));
   }
 
   // Third level: read and scan blobs nobody has ever seen. A blob's parse
   // depends only on its content, so the first path it appears under wins.
-  const missing = [...unseenShas].filter((blobSha) => !cachedRaw.has(blobSha));
+  const missing = unseen.filter((blobSha) => !cachedRaw.has(blobSha));
   if (missing.length > 0) {
     const firstPathOf = new Map<string, string>();
     for (const blob of blobs) {

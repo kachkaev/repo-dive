@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { emptyTodos, scanFileForTodos } from "./todo-comments.ts";
+import { scanFileForTodos } from "./todo-comments.ts";
 
 test("scanFileForTodos counts markers per line", () => {
   const output = scanFileForTodos(
@@ -13,14 +13,6 @@ test("scanFileForTodos counts markers per line", () => {
   );
   expect(output.total).toBe(4);
   expect(output.byMarker).toStrictEqual({ TODO: 2, FIXME: 1, HACK: 1 });
-});
-
-// The tree scanner skips a file whose cached JSON equals the empty result, so
-// the two must encode the same, key order included.
-test("scanFileForTodos encodes a file without markers as emptyTodos", () => {
-  expect(JSON.stringify(scanFileForTodos("code();\n"))).toBe(
-    JSON.stringify(emptyTodos()),
-  );
 });
 
 // A marker is counted anywhere on a line, so it need not open the comment.

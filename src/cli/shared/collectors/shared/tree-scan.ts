@@ -63,7 +63,8 @@ const fetchBlobContents = (
  * Parsed results memo shared across commits within one process, one map per
  * (collector, fingerprint) namespace. Successive commits share almost their
  * whole tree, so this keeps the per-commit work proportional to what changed
- * rather than to the tree size.
+ * rather than to the tree size. Commits are scanned concurrently and any of
+ * them may clear a map, so a scan reads it only before its first yield.
  */
 const parsedMemos = new Map<string, Map<string, unknown>>();
 const parsedMemoCapacity = 200_000;
@@ -135,8 +136,7 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   const emptyJson =
     emptyResult === undefined ? undefined : JSON.stringify(emptyResult);
 
-  // This call's results by blob sha, apart from the shared memo: a commit
-  // scanned concurrently may clear the memo while this one waits on git.
+  // This call's results by blob sha, kept apart from the shared memo.
   const found = new Map<string, unknown>();
   const remember = (blobSha: string, raw: string, parsed: () => unknown) => {
     const result = raw === emptyJson ? emptyMarker : parsed();
@@ -154,13 +154,14 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   }
 
   // Second level: the on-disk cache survives across runs.
-  const cachedRaw = cache.getMany(collectorName, cacheKey, [...unseenShas]);
+  const unseen = [...unseenShas];
+  const cachedRaw = cache.getMany(collectorName, cacheKey, unseen);
   for (const [blobSha, raw] of cachedRaw) {
     remember(blobSha, raw, (): unknown => JSON.parse(raw));
   }
 
   // Third level: read and scan blobs nobody has ever seen.
-  const missing = [...unseenShas].filter((blobSha) => !cachedRaw.has(blobSha));
+  const missing = unseen.filter((blobSha) => !cachedRaw.has(blobSha));
   if (missing.length > 0) {
     const contents = yield* fetchBlobContents(repoRoot, missing);
     const fresh = new Map<string, string>();

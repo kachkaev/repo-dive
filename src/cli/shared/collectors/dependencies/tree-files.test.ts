@@ -7,7 +7,8 @@ import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { listTreeBlobs } from "../../git.ts";
+import { getBlobCache } from "../../blob-cache.ts";
+import { listTreeBlobs, type TreeBlob } from "../../git.ts";
 import { scanTreeFilesWithBlobCache } from "./tree-files.ts";
 
 function git(cwd: string, ...args: readonly string[]) {
@@ -67,6 +68,96 @@ it.effect(
       expect(byPath.get("fixture/package.json")).not.toStrictEqual({
         ok: true,
       });
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          rmSync(repoPath, { recursive: true, force: true });
+        }),
+      ),
+      Effect.provide(NodeServices.layer),
+    );
+  },
+);
+
+const fakeSha = (index: number) => String(index).padStart(40, "f");
+const blob = (blobSha: string, filePath: string): TreeBlob => ({
+  blobSha,
+  filePath,
+  sizeBytes: 1,
+});
+
+// Commits are scanned concurrently and share the parsed results memo, which a
+// call clears once it is past capacity (10,000 entries here). A call waiting on
+// `git cat-file` must still return the hits it found before another call
+// cleared the memo.
+it.effect(
+  "scanTreeFilesWithBlobCache keeps its results when a concurrent call clears the memo",
+  () => {
+    const repoPath = mkdtempSync(path.join(os.tmpdir(), "repo-dive-tf-"));
+
+    return Effect.gen(function* () {
+      git(repoPath, "init", "-b", "main");
+      writeFileSync(path.join(repoPath, "package.json"), "{}");
+      git(repoPath, "add", ".");
+      git(repoPath, "commit", "-m", "Add manifest");
+      const sha = git(repoPath, "rev-parse", "HEAD");
+      const [real] = yield* listTreeBlobs(repoPath, sha);
+      expect(real).toBeDefined();
+
+      const catalogPath = path.join(repoPath, ".repo-dive");
+      const capacity = 10_000;
+      // Every fake blob is already in the on-disk cache, so only `real` is
+      // ever read from git.
+      getBlobCache(catalogPath).setMany(
+        "test",
+        "v1",
+        new Map(
+          Array.from({ length: capacity + 1 }, (_, index) => [
+            fakeSha(index),
+            JSON.stringify({ index }),
+          ]),
+        ),
+      );
+      const scan = (blobs: readonly TreeBlob[]) =>
+        scanTreeFilesWithBlobCache({
+          repoRoot: repoPath,
+          catalogPath,
+          listTree: () => Effect.succeed(blobs),
+          collectorName: "test",
+          cacheKey: "v1",
+          include: () => true,
+          scanContent: () => ({ real: true }),
+        });
+      const fakeBlobs = (count: number) =>
+        Array.from({ length: count }, (_, index) =>
+          blob(fakeSha(index), `fake-${String(index)}`),
+        );
+
+      // Push the memo past capacity so the next call empties it, whatever
+      // earlier tests left there, then fill it to exactly its capacity.
+      yield* scan(fakeBlobs(capacity + 1));
+      yield* scan([]);
+      yield* scan(fakeBlobs(capacity));
+
+      const [results] = yield* Effect.all(
+        [
+          // A memo hit, a disk cache hit that takes the memo past capacity,
+          // and a blob that makes this call wait on `git cat-file`.
+          scan([
+            blob(fakeSha(0), "memo-hit"),
+            blob(fakeSha(capacity), "disk-hit"),
+            blob(real?.blobSha ?? "", "real"),
+          ]),
+          // Starts while the first call waits on git, and clears the memo.
+          scan([]),
+        ],
+        { concurrency: "unbounded" },
+      );
+      expect(results.map((file) => file.filePath).toSorted()).toStrictEqual([
+        "disk-hit",
+        "memo-hit",
+        "real",
+      ]);
     }).pipe(
       Effect.ensuring(
         Effect.sync(() => {
