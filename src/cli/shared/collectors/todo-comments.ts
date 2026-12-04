@@ -69,7 +69,7 @@ export const todoCommentsCollector: Collector = {
       cacheKey,
       isSourceFile,
       scanContent: scanFileForTodos,
-      emptyResult: { total: 0, byMarker: {} },
+      emptyResult: scanFileForTodos(""),
     }).pipe(
       Effect.map((files) => mergeTodos(files.map((file) => file.result))),
     ),

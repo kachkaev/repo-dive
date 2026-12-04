@@ -1,7 +1,7 @@
 /**
  * The markup of the dashboard's joined toggle buttons, drawn from the parts of
  * `effect/ui/kit`'s headless ToggleGroup — the counterpart of
- * ../../../../dashboard's shadcn ToggleGroup on Base UI. Only the variant
+ * ../../../../dashboard-react's shadcn ToggleGroup on Base UI. Only the variant
  * the dashboard draws exists: `outline` at size `xs`, whose classes are the
  * ones shadcn's `toggleVariants` and the React wrapper merge into, verbatim,
  * with the same `data-slot`/`data-variant`/`data-size` attributes those

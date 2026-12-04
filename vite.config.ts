@@ -11,9 +11,9 @@ const nodeBuiltins = [
 
 export default defineConfig({
   build: {
-    // dist/ is shared with the dashboard build (dist/dashboard), which
-    // empties only its own subfolder; emptying all of dist here would
-    // delete it.
+    // dist/ is shared with the dashboard builds (dist/dashboard-react and
+    // dist/dashboard-effect-ui), which each empty only their own subfolder;
+    // emptying all of dist here would delete them.
     emptyOutDir: false,
     lib: {
       entry: "src/cli.ts",

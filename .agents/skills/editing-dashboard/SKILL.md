@@ -1,11 +1,11 @@
 ---
 name: editing-dashboard
-description: Conventions for the dashboard's UI (the React dashboard in dashboard/src, and its Effect UI port in dashboard-effect-ui/src, which is the default) — reuse the @ui-primitive shadcn components on Base UI, style through the semantic tokens in styles.css, and follow the repo's interaction conventions. Use for ANY change to markup, styling, or controls in either dashboard, however small — a className tweak counts — and especially when adding a new shadcn/Base UI primitive.
+description: Conventions for the dashboard's UI (the React dashboard in dashboard-react/src, and its Effect UI port in dashboard-effect-ui/src, which is the default) — reuse the @ui-primitive shadcn components on Base UI, style through the semantic tokens in styles.css, and follow the repo's interaction conventions. Use for ANY change to markup, styling, or controls in either dashboard, however small — a className tweak counts — and especially when adding a new shadcn/Base UI primitive.
 ---
 
 # Editing the dashboard UI
 
-The React dashboard's interactive controls are canonical [shadcn](https://ui.shadcn.com) components built on `@base-ui/react`, living in [`dashboard/src/app/shared/@ui-primitive/`](../../../dashboard/src/app/shared/@ui-primitive).
+The React dashboard's interactive controls are canonical [shadcn](https://ui.shadcn.com) components built on `@base-ui/react`, living in [`dashboard-react/src/app/shared/@ui-primitive/`](../../../dashboard-react/src/app/shared/@ui-primitive).
 Reuse them (and the layout primitives) before hand-rolling anything; extend the set by porting more shadcn components the same way (see below).
 React-compiler rules live in [editing-react](../editing-react/SKILL.md); file placement in [fractal-tree-file-structure](../fractal-tree-file-structure/SKILL.md).
 
@@ -16,8 +16,8 @@ Its primitives are `effect/ui/kit` components rather than Base UI ones: see [its
 ## What already exists
 
 - `@ui-primitive/`: `select` (Select/SelectTrigger/SelectValue/SelectContent/SelectItem), `checkbox`, `label`, `toggle-group` (ToggleGroup/ToggleGroupItem, with `toggleVariants` folded in), `scroll-area` (both scrollbars built in — never use raw `overflow-*-auto` for scrollable dashboard content), `tooltip` (Tooltip/TooltipTrigger/TooltipContent, no provider — each trigger sets its own `delay`).
-- [`shared/cn.ts`](../../../dashboard/src/app/shared/cn.ts): `cn` (tailwind-merge) and `PropsWithPlainClassName`.
-- [`primitives.tsx`](../../../dashboard/src/app/shared/primitives.tsx): `Section`, `StatTile`, `Swatch`, `Legend`, `DataTable`.
+- [`shared/cn.ts`](../../../dashboard-react/src/app/shared/cn.ts): `cn` (tailwind-merge) and `PropsWithPlainClassName`.
+- [`primitives.tsx`](../../../dashboard-react/src/app/shared/primitives.tsx): `Section`, `StatTile`, `Swatch`, `Legend`, `DataTable`.
 - Charts: `time-stack-chart` (area/bar/line + `#`/`%` toggle), `diverging-bars`, `bar-list`, `activity-calendar`.
 
 ## Semantic color tokens
@@ -68,7 +68,7 @@ API notes that differ from Radix: `Select` takes `items` (value→label) so `Sel
 
 ## Class strings are linted
 
-`eslint-plugin-better-tailwindcss` checks every class string in `dashboard/src` and `dashboard-effect-ui/src` against that dashboard's `styles.css`: any finding fails `pnpm lint` (unknown, conflicting or unsorted classes alike), and `pnpm fix:eslint` sorts classes and drops duplicates.
+`eslint-plugin-better-tailwindcss` checks every class string in `dashboard-react/src` and `dashboard-effect-ui/src` against that dashboard's `styles.css`: any finding fails `pnpm lint` (unknown, conflicting or unsorted classes alike), and `pnpm fix:eslint` sorts classes and drops duplicates.
 In the React dashboard, it only sees strings in a `className` or `xyzClassName` attribute and in `cn(…)` or `cva(…)` calls, so a class string anywhere else is wrapped in `cn("…")`.
 Name a constant, object key or destructured prop that holds classes `…ClassName`: `no-restricted-syntax` then flags a bare string (or a ternary or `&&` branch) assigned to it, and a template literal with substitutions too; an empty string is left alone.
 Values in a lookup table under other keys and strings returned from a helper are wrapped in `cn("…")` by hand, since nothing enforces it there.
@@ -86,5 +86,5 @@ The `lucide` and `visx-*` marker classes the React dashboard's libraries render 
 
 ## Verifying
 
-`pnpm build:dashboard` runs React Compiler (production build only — the dev server does not); if a component misbehaves, check for a silent bail with the logger recipe in [editing-react](../editing-react/SKILL.md).
-To eyeball changes, serve a built dashboard against any indexed repo (`node dist/cli.js dashboard --repo <path>`), or copy a `dashboard.json` into `dashboard/public/` and run `pnpm dev:dashboard`.
+`pnpm build:dashboard-react` runs React Compiler (production build only — the dev server does not); if a component misbehaves, check for a silent bail with the logger recipe in [editing-react](../editing-react/SKILL.md).
+To eyeball changes, serve a built dashboard against any indexed repo (`node dist/cli.js dashboard --repo <path>`), or copy a `dashboard.json` into `dashboard-react/public/` and run `pnpm dev:dashboard-react`.
