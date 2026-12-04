@@ -1,5 +1,21 @@
 # repo-dive
 
+## 0.22.2
+
+### Patch Changes
+
+- [#431](https://github.com/kachkaev/repo-dive/pull/431) [`fc2e614`](https://github.com/kachkaev/repo-dive/commit/fc2e6140c2495cc8f3d02e790573a7e847daa8a2) - Close the blob cache when `scan` ends, including on Ctrl+C or an error. Such a scan no longer leaves `blob-cache.sqlite-wal` and `blob-cache.sqlite-shm` beside the cache, which could hold several megabytes. The next scan that collects anything, or `repo-dive gc`, removes leftovers from earlier runs.
+
+- [#427](https://github.com/kachkaev/repo-dive/pull/427) [`db4c326`](https://github.com/kachkaev/repo-dive/commit/db4c326a935ab2a6939ce7bc70ebc18095f5f524) - Color the most-suppressed lint rules by the linter that silenced them. Each bar now splits into eslint and oxlint parts, in the same colors as the "Loose ends" chart, so a rule silenced mostly through `oxlint-disable` comments no longer reads as an eslint one. Re-run `repo-dive index` to see the split; no re-scan needed.
+
+- [#433](https://github.com/kachkaev/repo-dive/pull/433) [`d856d6e`](https://github.com/kachkaev/repo-dive/commit/d856d6eea4a35b0353d500ed5e0c4f17913142ff) - Ship the default Effect UI dashboard's build in `dist/dashboard/` and the React fallback's in `dist/dashboard-react/`. They used to be in `dist/dashboard-effect-ui/` and `dist/dashboard/` respectively, so `dist/dashboard/` now holds the Effect UI build rather than the React one. This matters only if you copy a build out of the package by hand, for example onto static hosting next to a `dashboard.json`: take the React one from `dist/dashboard-react/`.
+
+- [#430](https://github.com/kachkaev/repo-dive/pull/430) [`87111db`](https://github.com/kachkaev/repo-dive/commit/87111dbc3f90233161c5a9a384d868478560239a) - Fix `scan` dropping files from concurrently scanned commits. On large repositories, `scan` could record far too few directives, TODOs, lines per language or dependencies for some commits, which show up as sharp dips in the charts. To recount commits already in a catalog, run `repo-dive scan --force --collectors directives,todo-comments,languages,dependencies` and then `repo-dive index`; the per-blob cache was not affected, so this is quick.
+
+- [#428](https://github.com/kachkaev/repo-dive/pull/428) [`3b8caf1`](https://github.com/kachkaev/repo-dive/commit/3b8caf129522f1c4376d9992fbd908399cc5fe39) - Lay out most-suppressed lint rules number first, with full rule names. Each rule now reads as its count, its name and a thin bar beneath, so long names like `typescript/no-unsafe-declaration-merging` are no longer cut off. More than ten rules flow into two columns on wider screens, and hovering a rule shows each linter's share.
+
+- [#426](https://github.com/kachkaev/repo-dive/pull/426) [`95818d0`](https://github.com/kachkaev/repo-dive/commit/95818d00f60c5dfde2df5529a05fcf98ee28a061) Thanks [@jpowersdev](https://github.com/jpowersdev)! - Share one tree listing per commit and skip empty per-file results. `scan` now lists each commit's tree once for all tree collectors instead of once per collector, and leaves files with no directives or TODOs out of the per-commit merge, which makes scans of large repositories several times faster.
+
 ## 0.22.1
 
 ### Patch Changes
