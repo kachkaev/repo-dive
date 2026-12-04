@@ -65,7 +65,9 @@ const fetchBlobContents = (
 /**
  * Parsed results memo shared across commits within one process (see the twin
  * in {@link ./tree-scan.ts}). Successive commits usually share their lockfiles
- * verbatim, so this keeps repeated scans off the hot path.
+ * verbatim, so this keeps repeated scans off the hot path. Commits are scanned
+ * concurrently and any of them may clear it, so a scan reads it only before it
+ * waits on `git cat-file`, never after.
  */
 const parsedMemo = new Map<string, unknown>();
 const parsedMemoCapacity = 10_000;
@@ -114,24 +116,32 @@ export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
     parsedMemo.clear();
   }
 
-  const unseenShas = [
-    ...new Set(
-      blobs
-        .map((blob) => blob.blobSha)
-        .filter((blobSha) => !parsedMemo.has(memoKey(blobSha))),
-    ),
-  ];
+  // This call's results by blob sha, kept apart from the shared memo.
+  const found = new Map<string, unknown>();
+  const remember = (blobSha: string, result: unknown) => {
+    found.set(blobSha, result);
+    parsedMemo.set(memoKey(blobSha), result);
+  };
+
+  const unseenShas = new Set<string>();
+  for (const { blobSha } of blobs) {
+    if (parsedMemo.has(memoKey(blobSha))) {
+      found.set(blobSha, parsedMemo.get(memoKey(blobSha)));
+    } else {
+      unseenShas.add(blobSha);
+    }
+  }
 
   // Second level: the on-disk cache survives across runs.
-  const cachedRaw = cache.getMany(collectorName, cacheKey, unseenShas);
+  const unseen = [...unseenShas];
+  const cachedRaw = cache.getMany(collectorName, cacheKey, unseen);
   for (const [blobSha, raw] of cachedRaw) {
-    const parsed: unknown = JSON.parse(raw);
-    parsedMemo.set(memoKey(blobSha), parsed);
+    remember(blobSha, JSON.parse(raw));
   }
 
   // Third level: read and scan blobs nobody has ever seen. A blob's parse
   // depends only on its content, so the first path it appears under wins.
-  const missing = unseenShas.filter((blobSha) => !cachedRaw.has(blobSha));
+  const missing = unseen.filter((blobSha) => !cachedRaw.has(blobSha));
   if (missing.length > 0) {
     const firstPathOf = new Map<string, string>();
     for (const blob of blobs) {
@@ -152,17 +162,18 @@ export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
         blobSha,
         result === undefined ? "null" : JSON.stringify(result),
       );
-      parsedMemo.set(memoKey(blobSha), result);
+      remember(blobSha, result);
     }
     cache.setMany(collectorName, cacheKey, fresh);
   }
 
   const results: Array<{ filePath: string; result: unknown }> = [];
   for (const blob of blobs) {
-    if (parsedMemo.has(memoKey(blob.blobSha))) {
+    // A blob `cat-file` did not return has no entry and is left out.
+    if (found.has(blob.blobSha)) {
       results.push({
         filePath: blob.filePath,
-        result: parsedMemo.get(memoKey(blob.blobSha)),
+        result: found.get(blob.blobSha),
       });
     }
   }
