@@ -25,7 +25,7 @@ const baselineFilePath = "node_modules/.cache/package-size/baseline.json";
 /** Vite fingerprints these, so their file names differ between any two builds. */
 const assetDirectories = [
   "dist/dashboard-react/assets/",
-  "dist/dashboard-effect-ui/assets/",
+  "dist/dashboard/assets/",
 ];
 const assetHashLength = 8;
 

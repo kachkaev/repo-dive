@@ -9,5 +9,5 @@
     "noEmit": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dashboard-effect-ui"]
+  "exclude": ["node_modules", "dashboard"]
 }

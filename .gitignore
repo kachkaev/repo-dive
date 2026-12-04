@@ -22,7 +22,7 @@
 
 ## Local dashboard data for `dev:dashboard-react` (copied from some repo's catalog)
 /dashboard-react/public/
-/dashboard-effect-ui/public/
+/dashboard/public/
 
 ## Catalog (when running the tool against this repository)
 /.repo-dive/

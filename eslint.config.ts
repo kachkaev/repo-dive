@@ -239,11 +239,11 @@ export default defineConfig([
     // `cn("…")`. The `lucide` and `visx-*` classes are
     // the markers the React dashboard's icons and visx marks render, copied
     // for the same DOM; no stylesheet defines them.
-    files: ["dashboard-effect-ui/src/**/*.ts"],
+    files: ["dashboard/src/**/*.ts"],
     plugins: { "better-tailwindcss": eslintPluginBetterTailwindcss },
     settings: {
       "better-tailwindcss": {
-        entryPoint: `${import.meta.dirname}/dashboard-effect-ui/src/styles.css`,
+        entryPoint: `${import.meta.dirname}/dashboard/src/styles.css`,
         selectors: { extends: selectorsForClassCalls },
       },
     },
@@ -268,11 +268,11 @@ export default defineConfig([
 
   {
     // The two dashboards know nothing of each other, so either folder can be
-    // deleted on its own (see dashboard-effect-ui/README.md).
+    // deleted on its own (see dashboard/README.md).
     files: [
       "dashboard-react/**/*.ts",
       "dashboard-react/**/*.tsx",
-      "dashboard-effect-ui/**/*.ts",
+      "dashboard/**/*.ts",
     ],
     rules: {
       "import/no-restricted-paths": [
@@ -281,12 +281,12 @@ export default defineConfig([
           zones: [
             {
               target: "./dashboard-react",
-              from: "./dashboard-effect-ui",
+              from: "./dashboard",
               message:
                 "The React dashboard must not depend on the Effect UI port.",
             },
             {
-              target: "./dashboard-effect-ui",
+              target: "./dashboard",
               from: "./dashboard-react",
               message:
                 "The Effect UI port copies what it needs from the React dashboard instead of importing it.",
@@ -299,9 +299,9 @@ export default defineConfig([
 
   {
     files: [
-      "dashboard-effect-ui/src/data.ts",
-      "dashboard-effect-ui/src/app/shared/category-colors.test.ts",
-      "dashboard-effect-ui/src/app/shared/measure-width.test.ts",
+      "dashboard/src/data.ts",
+      "dashboard/src/app/shared/category-colors.test.ts",
+      "dashboard/src/app/shared/measure-width.test.ts",
     ],
     rules: {
       "@typescript-eslint/consistent-type-assertions": "off", // The fetched dashboard.json crosses a trusted local boundary (data.ts), the copied category-colors test reads its fixtures the same way, and the ResizeObserver stand-in builds a partial entry.
@@ -309,7 +309,7 @@ export default defineConfig([
   },
 
   {
-    files: ["dashboard-effect-ui/**/*.ts"],
+    files: ["dashboard/**/*.ts"],
     rules: {
       "@typescript-eslint/explicit-module-boundary-types": "off", // Effect UI components and view functions infer large builder and component types; repeating them adds noise.
       "func-style": "off", // View functions are const arrows, as Effect UI's own docs write them.

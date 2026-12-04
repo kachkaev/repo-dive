@@ -6,7 +6,7 @@ description: Conventions for editing the React dashboard's code (dashboard-react
 # Editing React code (the React dashboard)
 
 The React dashboard (`dashboard-react/src`) is the only React in this repo.
-It is the fallback behind `--ui react`: the default dashboard is its Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui), so a change here is carried over there (see [its README](../../../dashboard-effect-ui/README.md)).
+It is the fallback behind `--ui react`: the default dashboard is its Effect UI port in [`dashboard/`](../../../dashboard), so a change here is carried over there (see [its README](../../../dashboard/README.md)).
 Its Vite build runs **React Compiler** — wired in [`dashboard-react/vite.config.ts`](../../../dashboard-react/vite.config.ts) via `reactCompilerPreset()` — so the compiler auto-memoizes every component and hook at build time.
 
 ## Don't add manual memoization

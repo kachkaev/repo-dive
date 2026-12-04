@@ -3,7 +3,7 @@ import { Flag } from "effect/cli";
 /**
  * The builds of the dashboard there are to serve or export. Both read the
  * same dashboard.json: `effect` is the dashboard itself, built with Effect UI
- * in dashboard-effect-ui/, and `react` the React dashboard it was ported
+ * in dashboard/, and `react` the React dashboard it was ported
  * from, which lives in dashboard-react/ and stays as a fallback.
  */
 const dashboardUiOptions = ["effect", "react"] as const;
