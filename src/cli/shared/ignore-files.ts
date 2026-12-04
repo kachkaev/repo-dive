@@ -93,21 +93,25 @@ export const ignoreEntryFor = (catalogRelativePath: string): string =>
  * already written in. Never creates a file: an ignore file the repository does
  * not have is one no tool reads.
  */
-export const addIgnoreEntry = ({
+export const addIgnoreEntry = Effect.fn("addIgnoreEntry")(function* ({
   filePath,
   catalogRelativePath,
 }: {
   readonly filePath: string;
   readonly catalogRelativePath: string;
-}): Effect.Effect<void, Error, FileSystem.FileSystem> =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const { contents } = withIgnoreEntry({
-      contents: yield* fs.readFileString(filePath),
-      catalogRelativePath,
-    });
-    yield* fs.writeFileString(filePath, contents);
+}): Effect.fn.Return<void, Error, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  // ignoreBOM keeps a byte order mark in the text, so writing the file back
+  // keeps it too (readFileString would drop it).
+  const original = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+    yield* fs.readFile(filePath),
+  );
+  const { contents } = withIgnoreEntry({
+    contents: original,
+    catalogRelativePath,
   });
+  yield* fs.writeFileString(filePath, contents);
+});
 
 /**
  * Names of the root ignore files that will send their tool into the catalog.

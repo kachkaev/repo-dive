@@ -1,6 +1,6 @@
 ---
 name: editing-effect-code
-description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — errors as Schema.TaggedError with the message computed in a getter, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
+description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — errors as Schema.TaggedError with the message computed in a getter, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, FileSystem for files, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
 license: MIT
 metadata:
   author: kachkaev
@@ -164,10 +164,11 @@ Its failures are a typed `PlatformError` that names the reason and the path (`No
 
 - Treat a missing file with `Effect.catchReason("PlatformError", "NotFound", …)`, not an `ENOENT` check.
 - ESLint keeps `node:fs` out of `src/` outside tests.
-  The two synchronous SQLite modules ([`blob-cache.ts`](../../../src/cli/shared/blob-cache.ts), [`query.ts`](../../../src/cli/shared/query.ts)) disable the rule with a reason; tests keep `node:fs` for fixtures.
+  The synchronous SQLite blob cache ([`blob-cache.ts`](../../../src/cli/shared/blob-cache.ts)) disables the rule with a reason; tests keep `node:fs` for fixtures.
 - `node:path` stays: Effect's `Path` is a service, so pure helpers that join paths would have to become effects to use it.
 - Compose effects rather than `async` functions (`asyncFunction` warns in `src/` outside tests); an unavoidable promise, such as a dynamic `import()`, goes in `Effect.tryPromise`.
-- Code that Node calls outside any fiber, such as the dashboard server's request handler, runs its effect with `Effect.runForkWith(yield* Effect.context<never>())` captured in the surrounding effect.
+- Code that Node calls outside any fiber, such as the dashboard server's request handler, runs its effect through `yield* FiberSet.makeRuntime()` from the surrounding scoped effect, so those fibers are interrupted when it ends.
+  Handle the whole cause (`Effect.matchCause`), since nothing else observes a defect there.
 
 ## Resources and processes
 

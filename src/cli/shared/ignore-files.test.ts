@@ -123,6 +123,9 @@ it.effect(
   },
 );
 
+/** U+FEFF, which some editors put at the start of a UTF-8 file. */
+const byteOrderMark = String.fromCodePoint(65_279);
+
 it.effect("addIgnoreEntry writes a line the file then covers", () => {
   const repoRoot = makeRepoRoot();
 
@@ -140,6 +143,12 @@ it.effect("addIgnoreEntry writes a line the file then covers", () => {
         after: "node_modules\n.repo-dive\n",
       },
       { name: ".markdownlintignore", before: "", after: ".repo-dive/\n" },
+      // A byte order mark stays where the user's editor put it.
+      {
+        name: ".prettierignore",
+        before: `${byteOrderMark}node_modules\n`,
+        after: `${byteOrderMark}node_modules\n.repo-dive\n`,
+      },
       {
         name: ".dockerignore",
         before: "## Deps\n/node_modules/\n\n## Build\n/dist/\n",

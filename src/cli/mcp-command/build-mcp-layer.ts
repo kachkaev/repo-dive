@@ -1,5 +1,5 @@
 import { NodeStdio } from "@effect/platform-node";
-import { Effect, type FileSystem, Layer, Logger, Schema } from "effect";
+import { Effect, FileSystem, Layer, Logger, Schema } from "effect";
 import { McpProtocol, McpServer, Tool, Toolkit } from "effect/ai";
 import type { ChildProcessSpawner } from "effect/process";
 
@@ -33,7 +33,7 @@ const schemaTool = Tool.make("schema", {
 
 const buildSchemaDescription = Effect.fn("buildSchemaDescription")(function* (
   catalogPath: string,
-): Effect.fn.Return<unknown, QueryError> {
+): Effect.fn.Return<unknown, QueryError, FileSystem.FileSystem> {
   const metrics = yield* query(
     catalogPath,
     `SELECT metric, count(*) AS facts, min(value) AS min_value, max(value) AS max_value
@@ -98,6 +98,9 @@ export const buildMcpLayer = Effect.fn("buildMcpLayer")(function* (
   // Fail fast (before the protocol starts) if the cube is missing.
   yield* query(catalogPath, "SELECT 1");
 
+  // Tool handlers take no services of their own, so they get the file system
+  // this effect runs with.
+  const fs = yield* FileSystem.FileSystem;
   // Declared `failure` schemas make the server report handler failures as
   // proper MCP tool errors (isError: true), so handlers just fail.
   const handlers = mcpToolkit.toLayer({
@@ -108,8 +111,12 @@ export const buildMcpLayer = Effect.fn("buildMcpLayer")(function* (
           rows: result.rows,
           truncated: result.truncated,
         })),
+        Effect.provideService(FileSystem.FileSystem, fs),
       ),
-    schema: () => buildSchemaDescription(catalogPath),
+    schema: () =>
+      buildSchemaDescription(catalogPath).pipe(
+        Effect.provideService(FileSystem.FileSystem, fs),
+      ),
   });
 
   return McpServer.toolkit(mcpToolkit).pipe(

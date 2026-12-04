@@ -21,15 +21,17 @@ const flatEslintConfigPattern = /^eslint\.config\.[cm]?[jt]s$/;
  * unreadable or not JSON — an answer of "the manifest says nothing", which is
  * what every rule below then reads out of it.
  */
-const readManifest = (
-  repoRoot: string,
-): Effect.Effect<Record<string, unknown>, never, FileSystem.FileSystem> =>
-  Effect.gen(function* () {
+const readManifest = Effect.fnUntraced(
+  function* (
+    repoRoot: string,
+  ): Effect.fn.Return<Record<string, unknown>, Error, FileSystem.FileSystem> {
     const fs = yield* FileSystem.FileSystem;
     const text = yield* fs.readFileString(path.join(repoRoot, "package.json"));
     const parsed = yield* Effect.try((): unknown => JSON.parse(text));
     return Predicate.isObject(parsed) ? parsed : {};
-  }).pipe(Effect.orElseSucceed(() => ({})));
+  },
+  Effect.orElseSucceed((): Record<string, unknown> => ({})),
+);
 
 /** The major version a dependency range asks for: `^3.2.1` and `~3` both say 3. */
 const declaredMajor = (

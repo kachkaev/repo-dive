@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Cause, Console, Effect, Runtime, Schema } from "effect";
+import { Cause, Console, Effect, PlatformError, Runtime, Schema } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 
 import packageJson from "../package.json" with { type: "json" };
@@ -85,14 +85,20 @@ class ReportedCliFailure extends Schema.TaggedError<ReportedCliFailure>()(
 
 /**
  * The one line a domain failure prints as. `Effect.try` / `Effect.tryPromise`
- * failures only say "An error occurred in Effect.tryPromise", so the error
- * they wrap is what tells the user what went wrong.
+ * failures only say "An error occurred in Effect.tryPromise", and a file-system
+ * failure Effect has no specific reason for only says `Unknown` or
+ * `BadResource` (a full disk, a name too long), so the error they wrap is what
+ * tells the user what went wrong.
  */
 const describeFailure = (error: unknown): string => {
   if (!(error instanceof Error)) {
     return String(error);
   }
-  return Cause.isUnknownError(error) && error.cause instanceof Error
+  const wrapsTheExplanation =
+    Cause.isUnknownError(error) ||
+    (PlatformError.isPlatformError(error) &&
+      (error.reason._tag === "Unknown" || error.reason._tag === "BadResource"));
+  return wrapsTheExplanation && error.cause instanceof Error
     ? `${error.message}: ${error.cause.message}`
     : error.message;
 };

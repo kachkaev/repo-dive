@@ -3,8 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  Cause,
   Console,
   Effect,
+  FiberSet,
   FileSystem,
   type PlatformError,
   Schema,
@@ -136,7 +138,7 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
 }): Effect.fn.Return<
   void,
   Error,
-  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Scope.Scope
 > {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const config = yield* loadConfig(repoRoot);
@@ -154,7 +156,10 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
   }
 
   /** What a request gets: its file's type and contents. */
-  const resolveResponse = Effect.fnUntraced(function* (requestPath: string) {
+  const resolveResponse = Effect.fnUntraced(function* (requestUrl: string) {
+    const requestPath = (yield* Effect.try(
+      () => new URL(requestUrl, "http://localhost"),
+    )).pathname;
     if (requestPath === "/dashboard.json") {
       return {
         headers: {
@@ -167,9 +172,11 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
 
     const relativePath = requestPath === "/" ? "index.html" : requestPath;
     const filePath = path.join(assetsDir, relativePath);
-    // Keep requests inside the assets dir; anything else gets the app shell.
+    // Keep requests inside the assets dir; anything else, including a path
+    // that runs through a file, gets the app shell.
     const safePath =
-      filePath.startsWith(assetsDir) && (yield* fs.exists(filePath))
+      filePath.startsWith(assetsDir) &&
+      (yield* fs.exists(filePath).pipe(Effect.orElseSucceed(() => false)))
         ? filePath
         : path.join(assetsDir, "index.html");
     return {
@@ -182,21 +189,19 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
   });
 
   // Node calls the request handler outside any fiber, so each request runs
-  // as its own one.
-  const runFork = Effect.runForkWith(yield* Effect.context());
+  // as a fiber of its own, interrupted when the server's scope closes.
+  const runFork = yield* FiberSet.makeRuntime();
   const server = http.createServer((request, response) => {
-    const requestPath = new URL(request.url ?? "/", "http://localhost")
-      .pathname;
     runFork(
-      resolveResponse(requestPath).pipe(
-        Effect.match({
+      resolveResponse(request.url ?? "/").pipe(
+        Effect.matchCause({
           onSuccess: ({ headers, body }) => {
             response.writeHead(200, headers);
             response.end(body);
           },
-          onFailure: (error) => {
+          onFailure: (cause) => {
             response.writeHead(500, { "content-type": "text/plain" });
-            response.end(String(error));
+            response.end(Cause.pretty(cause));
           },
         }),
       ),
@@ -224,4 +229,4 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
 
   // Keep the process alive until interrupted.
   return yield* Effect.never;
-});
+}, Effect.scoped);

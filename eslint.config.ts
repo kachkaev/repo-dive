@@ -45,10 +45,6 @@ const selectorsForClassNameAttributes = [
   },
 ] satisfies Selectors;
 
-/**
- * The base config's `no-restricted-imports` plus `paths`. A later config block
- * replaces the rule's options, so every block extends the base ones.
- */
 type RestrictedImportPath = {
   readonly name: string;
   readonly message: string;
@@ -56,6 +52,10 @@ type RestrictedImportPath = {
   readonly allowImportNames?: readonly string[];
 };
 
+/**
+ * The base config's `no-restricted-imports` plus `paths`. A later config block
+ * replaces the rule's options, so every block extends the base ones.
+ */
 function ruleArgsForNoRestrictedImportsWith(
   paths: readonly RestrictedImportPath[],
 ) {
@@ -84,7 +84,7 @@ const restrictedPathsForVitest: readonly RestrictedImportPath[] = [
 ];
 
 const messageForNodeFs =
-  "Use FileSystem from effect, which fails with a typed PlatformError naming the path. Synchronous code with no Effect to run in (the SQLite modules) may disable this with a reason.";
+  "Use FileSystem from effect, which fails with a typed PlatformError naming the path. Synchronous code with no Effect to run in (the SQLite blob cache) may disable this with a reason.";
 
 const restrictedPathsForNodeFs = [
   "node:fs",
