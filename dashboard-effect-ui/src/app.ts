@@ -107,9 +107,9 @@ const failureMessageOf = (cause: Cause.Cause<unknown>): string => {
 /**
  * The root: loads dashboard.json and shows the report, or why it could not.
  * The React dashboard awaits the data before it mounts anything
- * (../../dashboard-react/src/main.tsx); here the root mounts at once and reads the
- * load as a query result, which renders nothing until it settles — the same
- * empty page while the file arrives.
+ * (../../dashboard-react/src/main.tsx); here the root mounts at once and reads
+ * the load as a query result, which renders nothing until it settles — the
+ * same empty page while the file arrives.
  */
 const AppNoDeps = Html.component({
   name: "App",
