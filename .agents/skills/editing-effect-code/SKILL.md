@@ -56,6 +56,7 @@ These are deliberate — don't "fix" them:
 - **No `Context.Service` of our own yet.**
   Shared logic is plain functions that declare platform services in `R` (see below); add a service when a dependency needs a swappable implementation, not to wrap every module.
 - **The `Collector` plugin contract keeps `Error` in its error channel**: collectors produce heterogeneous failures, and tagged errors still flow through it.
+- **Tests assert with vitest's `expect`**, not the `assert` that Effect's own tests and examples use; `@effect/vitest` re-exports both, and the suite is written with `expect`.
 - **Lenient hand-rolled JSON guards** in collectors' `normalize` and the lockfile parsers are intentional (hot path, "skip on mismatch" semantics) — don't rewrite them with Schema, though building them from `Predicate` helpers is fine.
 
 ## Errors
@@ -76,9 +77,6 @@ class GitCommandError extends Schema.TaggedError<GitCommandError>()(
   }
 }
 ```
-
-- A wrapped error goes in `cause: Schema.Defect()`, which types it as `unknown`; [`causeMessage`](../../../src/cli/shared/cause-message.ts) reads its message for the getter.
-- Don't name a field `name`: it shadows the error's own `name`, so logs show the field instead of the error type.
 
 - **Keep typed unions in the error channel.**
   Never collapse to `Error` via `mapError(toError)`-style helpers; a union like `GitCommandError | PlatformError.PlatformError` still extends `Error`, so wider annotations downstream keep compiling.
@@ -169,6 +167,6 @@ No `Date.now()` or `new Date()` inside effects:
 
 ## Tests
 
-- Import the test API from `@effect/vitest`, which re-exports vitest; only `vi` comes from `vitest`, so `vi.mock` calls are hoisted (ESLint enforces both).
+- Import the test API from `@effect/vitest`, which re-exports vitest; only `vi` comes from `vitest`, because vitest hoists `vi.mock` calls only for that import. ESLint enforces both.
 - Effectful tests use `it.effect` (see `ai-docs/src/09_testing`), with platform services via `Effect.provide(NodeServices.layer)`, cleanup via `Effect.ensuring(Effect.sync(() => ...))` and expected failures via `Effect.flip`.
-- Pure-function tests stay plain `test(...)` — don't wrap what has no effects.
+- Pure-function tests stay plain `it(...)` or `test(...)` — don't wrap what has no effects.

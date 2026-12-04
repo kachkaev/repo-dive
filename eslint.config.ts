@@ -391,6 +391,11 @@ export default defineConfig([
               message:
                 "Import from @effect/vitest, which re-exports vitest and adds it.effect and layer(…). Only vi comes from vitest, so vi.mock calls are hoisted.",
             },
+            {
+              name: "@effect/vitest",
+              importNames: ["vi"],
+              message: "Import vi from vitest, so vi.mock calls are hoisted.",
+            },
           ],
         },
       ],
