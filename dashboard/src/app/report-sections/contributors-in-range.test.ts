@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "@effect/vitest";
 
 import type { ContributorRow, DashboardData } from "../../data.ts";
 import { contributorsInRange } from "./contributors-in-range.ts";

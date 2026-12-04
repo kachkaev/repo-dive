@@ -1,6 +1,7 @@
 import {
   generateBaseConfigs,
   ruleArgsForIdLength,
+  ruleArgsForNoRestrictedImports,
   ruleArgsForNoRestrictedSyntax,
 } from "@kachkaev/eslint-config-base";
 import type { Linter } from "eslint";
@@ -371,6 +372,28 @@ export default defineConfig([
       "func-style": "off", // Effect code is typically composed from const-bound helpers that are easy to pass around and pipe.
       "unicorn/no-array-callback-reference": "off", // False positive for Effect.forEach(iterable, effect), which is not Array#forEach(callback, thisArg).
       "unicorn/no-array-method-this-argument": "off", // False positive for Effect.forEach(iterable, effect), which reuses array method names with different argument positions.
+    },
+  },
+
+  {
+    files: ["src/**/*.ts", "tests/**/*.ts", "dashboard/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        ruleArgsForNoRestrictedImports[0],
+        {
+          ...ruleArgsForNoRestrictedImports[1],
+          paths: [
+            ...ruleArgsForNoRestrictedImports[1].paths,
+            {
+              name: "vitest",
+              // vi.mock calls are hoisted only when vi comes from vitest itself.
+              allowImportNames: ["vi"],
+              message:
+                "Import from @effect/vitest, which re-exports vitest and adds it.effect and layer(…). Only vi comes from vitest, so vi.mock calls are hoisted.",
+            },
+          ],
+        },
+      ],
     },
   },
 

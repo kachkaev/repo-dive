@@ -1,5 +1,5 @@
+import { describe, expect, test } from "@effect/vitest";
 import { Schema } from "effect";
-import { describe, expect, test } from "vitest";
 
 import { HistoryRangeSchema } from "./history-range-schema.ts";
 

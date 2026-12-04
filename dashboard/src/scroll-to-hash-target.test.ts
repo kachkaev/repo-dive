@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test } from "@effect/vitest";
+import { vi } from "vitest";
 
 import { scrollToHashTarget } from "./scroll-to-hash-target.ts";
 

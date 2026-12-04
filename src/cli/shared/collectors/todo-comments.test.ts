@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "@effect/vitest";
 
 import { scanFileForTodos } from "./todo-comments.ts";
 

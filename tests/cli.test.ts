@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { expect, test } from "vitest";
+import { expect, test } from "@effect/vitest";
 
 import { arrayAt, numberAt, recordAt, stringAt } from "../src/shared/json.ts";
 

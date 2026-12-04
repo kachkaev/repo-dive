@@ -1,5 +1,5 @@
+import { expect, test } from "@effect/vitest";
 import { stack } from "d3-shape";
-import { expect, test } from "vitest";
 
 import { stackedBarsOf } from "./chart-marks.ts";
 import {

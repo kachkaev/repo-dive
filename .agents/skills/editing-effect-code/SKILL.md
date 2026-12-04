@@ -164,5 +164,6 @@ No `Date.now()` or `new Date()` inside effects:
 
 ## Tests
 
-- Effectful tests use `it.effect` from `@effect/vitest` (see `ai-docs/src/09_testing`), with platform services via `Effect.provide(NodeServices.layer)`, cleanup via `Effect.ensuring(Effect.sync(() => ...))` and expected failures via `Effect.flip`.
-- Pure-function tests stay plain vitest (`test(...)`) — don't wrap what has no effects.
+- Import the test API from `@effect/vitest`, which re-exports vitest; only `vi` comes from `vitest`, so `vi.mock` calls are hoisted (ESLint enforces both).
+- Effectful tests use `it.effect` (see `ai-docs/src/09_testing`), with platform services via `Effect.provide(NodeServices.layer)`, cleanup via `Effect.ensuring(Effect.sync(() => ...))` and expected failures via `Effect.flip`.
+- Pure-function tests stay plain `test(...)` — don't wrap what has no effects.

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { expect, it } from "@effect/vitest";
+import { afterEach, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { BrowserHost } from "effect/ui/html";
-import { afterEach, vi } from "vitest";
+import { vi } from "vitest";
 
 import { eventually } from "./shared/eventually.ts";
 import { TimeSeriesChart } from "./time-stack-chart.ts";

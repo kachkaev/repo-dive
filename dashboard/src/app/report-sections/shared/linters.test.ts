@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "@effect/vitest";
 
 import { ruleSegmentsOf, shownLintersOf } from "./linters.ts";
 
