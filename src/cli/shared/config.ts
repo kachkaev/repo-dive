@@ -728,9 +728,6 @@ export const loadConfig = Effect.fn("loadConfig")(function* (
 
   return yield* Effect.try({
     try: () => resolveConfig(raw, repoRoot),
-    catch: (cause) =>
-      new InvalidConfigError({
-        cause: cause instanceof Error ? cause : new Error(String(cause)),
-      }),
+    catch: (cause) => new InvalidConfigError({ cause }),
   });
 });

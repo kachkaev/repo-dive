@@ -273,9 +273,8 @@ const inlinedData = (globalThis as { __REPO_DIVE_DATA__?: DashboardData })
   .__REPO_DIVE_DATA__;
 
 /**
- * Why dashboard.json could not be loaded. A Schema error rather than a
- * `Data.TaggedError`: it is a query's error, which the Effect UI runtime
- * encodes into its message log.
+ * Why dashboard.json could not be loaded. It is a query's error, which the
+ * Effect UI runtime encodes into its message log.
  */
 class DashboardDataUnavailable extends Schema.TaggedError<DashboardDataUnavailable>()(
   "DashboardDataUnavailable",
