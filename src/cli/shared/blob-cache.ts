@@ -100,6 +100,20 @@ export const getBlobCache = (catalogPath: string): BlobCache => {
 };
 
 /**
+ * Closes the connection {@link getBlobCache} opened for a catalog, if any; the
+ * next call opens a fresh one. Closing the last connection folds SQLite's
+ * write-ahead log back into the cache file and deletes the `-wal` and `-shm`
+ * files beside it, which a process that just exits leaves on disk.
+ */
+export const closeBlobCache = (catalogPath: string): void => {
+  const open = openCaches.get(catalogPath);
+  if (open) {
+    openCaches.delete(catalogPath);
+    open.db.close();
+  }
+};
+
+/**
  * One namespace of the cache: everything a single collector wrote under a
  * single fingerprint. Lookups are keyed by the pair, so a namespace whose
  * fingerprint no longer matches any registered collector can never be hit
@@ -131,11 +145,7 @@ const openForMaintenance = (catalogPath: string): DatabaseSync | undefined => {
   }
   // A connection this process opened earlier would hold locks that block
   // VACUUM, and would keep serving rows this call is about to delete.
-  const open = openCaches.get(catalogPath);
-  if (open) {
-    open.db.close();
-    openCaches.delete(catalogPath);
-  }
+  closeBlobCache(catalogPath);
   const db = new DatabaseSync(filePath);
   const table = db
     .prepare(
