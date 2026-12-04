@@ -66,8 +66,8 @@ const fetchBlobContents = (
  * Parsed results memo shared across commits within one process (see the twin
  * in {@link ./tree-scan.ts}). Successive commits usually share their lockfiles
  * verbatim, so this keeps repeated scans off the hot path. Commits are scanned
- * concurrently and any of them may clear it, so a scan reads it only before
- * its first yield.
+ * concurrently and any of them may clear it, so a scan reads it only before it
+ * waits on `git cat-file`, never after.
  */
 const parsedMemo = new Map<string, unknown>();
 const parsedMemoCapacity = 10_000;

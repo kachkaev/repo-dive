@@ -64,7 +64,8 @@ const fetchBlobContents = (
  * (collector, fingerprint) namespace. Successive commits share almost their
  * whole tree, so this keeps the per-commit work proportional to what changed
  * rather than to the tree size. Commits are scanned concurrently and any of
- * them may clear a map, so a scan reads it only before its first yield.
+ * them may clear a map, so a scan reads it only before it waits on
+ * `git cat-file`, never after.
  */
 const parsedMemos = new Map<string, Map<string, unknown>>();
 const parsedMemoCapacity = 200_000;
