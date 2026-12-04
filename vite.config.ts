@@ -11,7 +11,7 @@ const nodeBuiltins = [
 
 export default defineConfig({
   build: {
-    // dist/ is shared with the dashboard build (dist/dashboard), which
+    // dist/ is shared with the dashboard build (dist/dashboard-react), which
     // empties only its own subfolder; emptying all of dist here would
     // delete it.
     emptyOutDir: false,

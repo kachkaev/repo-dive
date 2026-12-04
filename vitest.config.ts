@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     include: [
       "src/**/*.test.ts",
-      "dashboard/src/**/*.test.ts",
+      "dashboard-react/src/**/*.test.ts",
       "dashboard-effect-ui/src/**/*.test.ts",
       "tests/**/*.test.ts",
     ],

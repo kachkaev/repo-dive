@@ -1,6 +1,6 @@
 /**
  * The dashboard's scroll area, drawn from the parts of `effect/ui/kit`'s
- * headless ScrollArea — the counterpart of ../../../../dashboard's shadcn
+ * headless ScrollArea — the counterpart of ../../../../dashboard-react's shadcn
  * ScrollArea on Base UI, with the same classes and `data-slot` attributes,
  * and both scrollbars drawn from the root: the kit, like Base UI, leaves out
  * a scrollbar whose axis does not overflow, so a consumer never wires one up.

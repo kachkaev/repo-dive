@@ -7,7 +7,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   root: import.meta.dirname,
-  // Relative asset URLs, so a copy of dist/dashboard next to a dashboard.json
+  // Relative asset URLs, so a copy of dist/dashboard-react next to a dashboard.json
   // works from any directory of any static host, not only the domain root.
   base: "./",
   plugins: [
@@ -22,13 +22,13 @@ export default defineConfig({
   ],
   build: {
     emptyOutDir: true,
-    outDir: path.join(import.meta.dirname, "../dist/dashboard"),
-    // dashboard/public only holds local dev data — keep it out of the bundle
+    outDir: path.join(import.meta.dirname, "../dist/dashboard-react"),
+    // dashboard-react/public only holds local dev data — keep it out of the bundle
     // (`files` in package.json ships dist/ verbatim).
     copyPublicDir: false,
   },
   server: {
-    // In dev, dashboard.json is served from dashboard/public — copy one there
+    // In dev, dashboard.json is served from dashboard-react/public — copy one there
     // from the catalog of whichever repo you want to look at.
     port: 5199,
   },

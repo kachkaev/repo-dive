@@ -21,7 +21,7 @@ const rootDirectory = fileURLToPath(new URL("../", import.meta.url));
 /** The build of each dashboard, as a folder of dist/. */
 const dashboardDirNames = {
   effect: "dashboard-effect-ui",
-  react: "dashboard",
+  react: "dashboard-react",
 } as const;
 
 // Several tests exercise the full pipeline, which needs the built dashboard:

@@ -320,7 +320,7 @@ const loadDashboardData = () =>
 /**
  * dashboard.json as an Effect UI query: the app shell reads its result
  * (`Initial`, `Success` or `Failure`) instead of awaiting it before mounting,
- * as ../../dashboard/src/main.tsx does. It never goes stale: the file is the
+ * as ../../dashboard-react/src/main.tsx does. It never goes stale: the file is the
  * snapshot `repo-dive index` wrote, and a reload is how a reader picks up a
  * newer one.
  */

@@ -1,7 +1,7 @@
 /**
  * The markup of the dashboard's dropdown, drawn from the parts of
  * `effect/ui/kit`'s headless Select — the counterpart of
- * ../../../../dashboard's shadcn Select on Base UI, with the same classes,
+ * ../../../../dashboard-react's shadcn Select on Base UI, with the same classes,
  * data slots and icons, so both dashboards render the same trigger and popup.
  *
  * The kit's Select is controlled (the consumer owns `open` and `value`), so
