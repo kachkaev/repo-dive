@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { getBlobCache } from "../../blob-cache.ts";
-import { runCommandBytes, runGit } from "../../git.ts";
+import { runCommandBytes, type TreeBlob } from "../../git.ts";
 
 /**
  * Lockfiles and manifests can be large (multi-megabyte in big monorepos), so
@@ -12,37 +12,6 @@ const maxBlobBytes = 32 * 1024 * 1024;
 
 const decoder = new TextDecoder("utf-8", { fatal: false });
 const newline = 10;
-
-type TreeBlob = {
-  readonly blobSha: string;
-  readonly filePath: string;
-};
-
-/** Blobs in a commit's tree whose path satisfies `include`, with their ids. */
-const listBlobs = (
-  repoRoot: string,
-  sha: string,
-  include: (filePath: string) => boolean,
-): Effect.Effect<TreeBlob[], Error, ChildProcessSpawner.ChildProcessSpawner> =>
-  runGit(["-C", repoRoot, "ls-tree", "-r", sha]).pipe(
-    Effect.map((stdout) => {
-      const blobs: TreeBlob[] = [];
-      for (const line of stdout.split("\n")) {
-        const tabIndex = line.indexOf("\t");
-        if (tabIndex === -1) {
-          continue;
-        }
-        const filePath = line.slice(tabIndex + 1);
-        const [, type = "", blobSha = ""] = line
-          .slice(0, tabIndex)
-          .split(" ", 3);
-        if (type === "blob" && blobSha && include(filePath)) {
-          blobs.push({ blobSha, filePath });
-        }
-      }
-      return blobs;
-    }),
-  );
 
 /**
  * Reads blob contents in one `git cat-file --batch` subprocess, keyed by blob
@@ -111,7 +80,7 @@ const parsedMemoCapacity = 10_000;
 export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
   repoRoot,
   catalogPath,
-  sha,
+  listTree,
   collectorName,
   cacheKey,
   include,
@@ -119,7 +88,12 @@ export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
 }: {
   readonly repoRoot: string;
   readonly catalogPath: string;
-  readonly sha: string;
+  /** The commit's tree listing (see {@link CollectContext.listTree}). */
+  readonly listTree: () => Effect.Effect<
+    readonly TreeBlob[],
+    Error,
+    ChildProcessSpawner.ChildProcessSpawner
+  >;
   readonly collectorName: string;
   /** The collector's cache fingerprint (see {@link CollectContext.cacheKey}). */
   readonly cacheKey: string;
@@ -131,7 +105,7 @@ export const scanTreeFilesWithBlobCache = Effect.fnUntraced(function* ({
   Error,
   ChildProcessSpawner.ChildProcessSpawner
 > {
-  const blobs = yield* listBlobs(repoRoot, sha, include);
+  const blobs = (yield* listTree()).filter((blob) => include(blob.filePath));
   const cache = getBlobCache(catalogPath);
 
   const memoKey = (blobSha: string) =>

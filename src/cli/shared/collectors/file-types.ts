@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 import { numberAt, recordAt } from "../../../shared/json.ts";
-import { runGit } from "../git.ts";
+import type { TreeBlob } from "../git.ts";
 import { extensionOf } from "../languages.ts";
 import type { Collector, Fact } from "./shared/types.ts";
 
@@ -16,32 +16,22 @@ export type FileTypesOutput = {
   readonly byExtension: Readonly<Record<string, FileTypeStats>>;
 };
 
-/** Parses `git ls-tree -r -l <sha>` output: "<mode> <type> <sha> <size>\t<path>" per entry. */
-export const parseLsTree = (stdout: string): FileTypesOutput => {
+/** File count and bytes per extension across a commit's tree listing. */
+export const summarizeFileTypes = (
+  blobs: readonly TreeBlob[],
+): FileTypesOutput => {
   let totalFiles = 0;
   let totalBytes = 0;
   const byExtension: Record<string, FileTypeStats> = {};
 
-  for (const line of stdout.split("\n")) {
-    const tabIndex = line.indexOf("\t");
-    if (tabIndex === -1) {
-      continue;
-    }
-
-    const filePath = line.slice(tabIndex + 1);
-    const [, type, , sizeRaw] = line.slice(0, tabIndex).split(/\s+/, 4);
-    if (type !== "blob") {
-      continue;
-    }
-
-    const bytes = sizeRaw === "-" ? 0 : Number(sizeRaw);
+  for (const { filePath, sizeBytes } of blobs) {
     totalFiles += 1;
-    totalBytes += bytes;
+    totalBytes += sizeBytes;
 
     const extension = extensionOf(filePath);
     const bucket = (byExtension[extension] ??= { files: 0, bytes: 0 });
     bucket.files += 1;
-    bucket.bytes += bytes;
+    bucket.bytes += sizeBytes;
   }
 
   return { totalFiles, totalBytes, byExtension };
@@ -57,17 +47,14 @@ export const fileTypesCollector: Collector = {
   version: "1",
   strategy: "tree",
   defaultSampling: "all",
-  collect: ({ repoRoot, sha }) =>
-    runGit(["-C", repoRoot, "ls-tree", "-r", "-l", sha]).pipe(
-      Effect.map(parseLsTree),
-    ),
+  collect: ({ listTree }) => listTree().pipe(Effect.map(summarizeFileTypes)),
   normalize: (raw) => {
     const facts: Fact[] = [];
     for (const [rawExtension, stats] of Object.entries(
       recordAt(raw, "byExtension"),
     )) {
-      // `ls-tree` quotes a path holding a non-ASCII character, closing quote
-      // and all: "naïve.js" arrives with the extension `.js"`.
+      // Outputs collected from a quoting `ls-tree` (before the listing was
+      // shared) spelled "naïve.js" with the extension `.js"`.
       const extension = rawExtension.replace(/"$/, "");
       facts.push(
         {

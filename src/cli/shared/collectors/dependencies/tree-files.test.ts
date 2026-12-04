@@ -7,6 +7,7 @@ import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
+import { listTreeBlobs } from "../../git.ts";
 import { scanTreeFilesWithBlobCache } from "./tree-files.ts";
 
 function git(cwd: string, ...args: readonly string[]) {
@@ -43,7 +44,7 @@ it.effect(
       const results = yield* scanTreeFilesWithBlobCache({
         repoRoot: repoPath,
         catalogPath: path.join(repoPath, ".repo-dive"),
-        sha,
+        listTree: () => listTreeBlobs(repoPath, sha),
         collectorName: "test",
         cacheKey: "v1",
         include: (filePath) => filePath.endsWith("package.json"),

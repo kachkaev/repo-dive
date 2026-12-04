@@ -71,11 +71,11 @@ export const languagesCollector: Collector = {
   strategy: "tree",
   scansSourceFiles: true,
   defaultSampling: "all",
-  collect: ({ repoRoot, catalogPath, sha, cacheKey, isSourceFile }) =>
+  collect: ({ repoRoot, catalogPath, listTree, cacheKey, isSourceFile }) =>
     scanTreeWithBlobCache({
       repoRoot,
       catalogPath,
-      sha,
+      listTree,
       collectorName: "languages",
       cacheKey,
       isSourceFile,
