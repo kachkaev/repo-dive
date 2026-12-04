@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Cause, Console, Data, Effect, Runtime } from "effect";
+import { Cause, Console, Effect, Runtime, Schema } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 
 import packageJson from "../package.json" with { type: "json" };
@@ -76,7 +76,10 @@ const cli = Command.make("repo-dive", {
  * already been printed to stderr (see `Runtime.errorReported`). The process
  * still exits non-zero.
  */
-class ReportedCliFailure extends Data.TaggedError("ReportedCliFailure") {
+class ReportedCliFailure extends Schema.TaggedError<ReportedCliFailure>()(
+  "ReportedCliFailure",
+  {},
+) {
   override readonly [Runtime.errorReported] = false;
 }
 

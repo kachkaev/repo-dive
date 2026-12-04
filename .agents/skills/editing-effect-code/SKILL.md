@@ -1,6 +1,6 @@
 ---
 name: editing-effect-code
-description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — Data.TaggedError for in-process errors, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
+description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — Schema.TaggedError errors with a message getter, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
 license: MIT
 metadata:
   author: kachkaev
@@ -9,7 +9,7 @@ metadata:
 
 # Editing Effect code
 
-The rules below are for the CLI in [`src/`](../../../src) — layers provided only at the entrypoint, `Data.TaggedError`, the child-process helpers and the rest.
+The rules below are for the CLI in [`src/`](../../../src) — layers provided only at the entrypoint, the child-process helpers and the rest.
 The Effect UI dashboard in [`dashboard/`](../../../dashboard) follows "Building user interfaces with `effect/ui`" in `node_modules/effect/AGENTS.md`, with the guides it links to in `node_modules/effect/ai-docs/src/90_ui/`, and [its own README](../../../dashboard/README.md) instead: there, each component provides its own Layers with `Component.provide`.
 
 ## Start from Effect's own guide
@@ -51,9 +51,6 @@ Where a rule misreads deliberate code, disable it for that line with a reason:
 
 These are deliberate — don't "fix" them:
 
-- **In-process errors use `Data.TaggedError`**, not the guide's `Schema.TaggedError`.
-  They are never encoded, so a schema for every field would buy nothing.
-  Errors that do cross a serialization boundary use `Schema.TaggedError` — e.g. MCP tool `failure` schemas in [`query.ts`](../../../src/cli/shared/query.ts).
 - **No `Context.Service` of our own yet.**
   Shared logic is plain functions that declare platform services in `R` (see below); add a service when a dependency needs a swappable implementation, not to wrap every module.
 - **The `Collector` plugin contract keeps `Error` in its error channel**: collectors produce heterogeneous failures, and tagged errors still flow through it.
@@ -61,19 +58,25 @@ These are deliberate — don't "fix" them:
 
 ## Errors
 
-Compute the human message in a getter:
+Define errors with `Schema.TaggedError`, as `AGENTS.md` does (`preferSchemaTaggedError` flags `Data.TaggedError`), and compute the human message in a getter:
 
 ```ts
-class GitCommandError extends Data.TaggedError("GitCommandError")<{
-  readonly args: readonly string[];
-  readonly exitCode: number;
-  readonly stderr: string;
-}> {
+class GitCommandError extends Schema.TaggedError<GitCommandError>()(
+  "GitCommandError",
+  {
+    args: Schema.Array(Schema.String),
+    exitCode: Schema.Int,
+    stderr: Schema.String,
+  },
+) {
   override get message(): string {
     return `${this.args.join(" ")} exited with code ${this.exitCode}`;
   }
 }
 ```
+
+- A wrapped error goes in `cause: Schema.Defect()`, which types it as `unknown`; [`causeMessage`](../../../src/cli/shared/cause-message.ts) reads its message for the getter.
+- Don't name a field `name`: it shadows the error's own `name`, so logs show the field instead of the error type.
 
 - **Keep typed unions in the error channel.**
   Never collapse to `Error` via `mapError(toError)`-style helpers; a union like `GitCommandError | PlatformError.PlatformError` still extends `Error`, so wider annotations downstream keep compiling.

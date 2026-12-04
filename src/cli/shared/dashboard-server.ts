@@ -4,29 +4,40 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Console, Data, Effect, type PlatformError, type Scope } from "effect";
+import {
+  Console,
+  Effect,
+  type PlatformError,
+  Schema,
+  type Scope,
+} from "effect";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 
+import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
 import type { DashboardUi } from "./dashboard-ui-flag.ts";
 import { resolveRepoRoot } from "./scan.ts";
 
-export class DashboardUnavailableError extends Data.TaggedError(
+export class DashboardUnavailableError extends Schema.TaggedError<DashboardUnavailableError>()(
   "DashboardUnavailableError",
-)<{
-  readonly reason: string;
-}> {
+  {
+    reason: Schema.String,
+  },
+) {
   override get message(): string {
     return this.reason;
   }
 }
 
-class ServerListenError extends Data.TaggedError("ServerListenError")<{
-  readonly port: number;
-  readonly cause: Error;
-}> {
+class ServerListenError extends Schema.TaggedError<ServerListenError>()(
+  "ServerListenError",
+  {
+    port: Schema.Int,
+    cause: Schema.Defect(),
+  },
+) {
   override get message(): string {
-    return `Unable to listen on port ${this.port}: ${this.cause.message}`;
+    return `Unable to listen on port ${this.port}: ${causeMessage(this.cause)}`;
   }
 }
 

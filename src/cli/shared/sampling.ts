@@ -1,15 +1,16 @@
-import { Data, Result } from "effect";
+import { Result, Schema } from "effect";
 
 import type { CommitMeta } from "./scan.ts";
 
 export type SamplingPolicy =
   "all" | "weekly" | "monthly" | "quarterly" | { readonly everyNth: number };
 
-export class InvalidSamplingPolicyError extends Data.TaggedError(
+export class InvalidSamplingPolicyError extends Schema.TaggedError<InvalidSamplingPolicyError>()(
   "InvalidSamplingPolicyError",
-)<{
-  readonly input: string;
-}> {
+  {
+    input: Schema.String,
+  },
+) {
   override get message(): string {
     return (
       `Unknown sampling policy: ${this.input}. ` +

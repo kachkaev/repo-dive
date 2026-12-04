@@ -373,4 +373,11 @@ export default defineConfig([
       "unicorn/no-array-method-this-argument": "off", // False positive for Effect.forEach(iterable, effect), which reuses array method names with different argument positions.
     },
   },
+
+  {
+    files: ["src/**/*.ts", "dashboard/**/*.ts"],
+    rules: {
+      "unicorn/throw-new-error": "off", // Flags the `Schema.TaggedError<…>()(…)` class factory, and its autofix adds a `new` that breaks it. The rule exempts only `Data.TaggedError`.
+    },
+  },
 ]);

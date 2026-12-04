@@ -277,7 +277,6 @@ const inlinedData = (globalThis as { __REPO_DIVE_DATA__?: DashboardData })
  * `Data.TaggedError`: it is a query's error, which the Effect UI runtime
  * encodes into its message log.
  */
-// eslint-disable-next-line unicorn/throw-new-error -- false positive: Schema.TaggedError is a class factory, not an error constructor
 class DashboardDataUnavailable extends Schema.TaggedError<DashboardDataUnavailable>()(
   "DashboardDataUnavailable",
   { reason: Schema.String },

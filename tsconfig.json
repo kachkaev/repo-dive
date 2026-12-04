@@ -19,7 +19,9 @@
           // effect/cli, effect/ui and the platform services are all marked
           // unstable; using them is a choice, not a mistake.
           "unstableApiUsage": "off",
-          "experimentalApiUsage": "off"
+          "experimentalApiUsage": "off",
+          // Errors are Schema.TaggedError, as in Effect's own guide.
+          "preferSchemaTaggedError": "warning"
         }
       }
     ]
