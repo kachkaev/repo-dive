@@ -48,7 +48,7 @@ Actual summary starts here…
 ```
 
 Use the merged PR's number and the full SHA of its squash-merge commit on `main`.
-(`author: @login` is also supported but unused here — `disableThanks` is on.)
+(`author: @login` is also supported: it names who the entry thanks, so use it when backfilling an outside contributor's change; the maintainer's own login is never thanked.)
 
 ## PR conventions
 
