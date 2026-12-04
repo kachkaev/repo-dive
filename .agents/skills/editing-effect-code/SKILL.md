@@ -10,7 +10,7 @@ metadata:
 # Editing Effect code
 
 The rules below are for the CLI in [`src/`](../../../src) — layers provided only at the entrypoint, `Data.TaggedError`, the child-process helpers and the rest.
-The Effect UI dashboard in [`dashboard-effect-ui/`](../../../dashboard-effect-ui) follows "Building user interfaces with `effect/ui`" in `node_modules/effect/AGENTS.md`, with the guides it links to in `node_modules/effect/ai-docs/src/90_ui/`, and [its own README](../../../dashboard-effect-ui/README.md) instead: there, each component provides its own Layers with `Component.provide`.
+The Effect UI dashboard in [`dashboard/`](../../../dashboard) follows "Building user interfaces with `effect/ui`" in `node_modules/effect/AGENTS.md`, with the guides it links to in `node_modules/effect/ai-docs/src/90_ui/`, and [its own README](../../../dashboard/README.md) instead: there, each component provides its own Layers with `Component.provide`.
 
 ## Start from Effect's own guide
 

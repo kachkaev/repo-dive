@@ -1,6 +1,6 @@
 ---
 name: editing-dashboard
-description: Conventions for the dashboard's UI (the React dashboard in dashboard-react/src, and its Effect UI port in dashboard-effect-ui/src, which is the default) — reuse the @ui-primitive shadcn components on Base UI, style through the semantic tokens in styles.css, and follow the repo's interaction conventions. Use for ANY change to markup, styling, or controls in either dashboard, however small — a className tweak counts — and especially when adding a new shadcn/Base UI primitive.
+description: Conventions for the dashboard's UI (the React dashboard in dashboard-react/src, and its Effect UI port in dashboard/src, which is the default) — reuse the @ui-primitive shadcn components on Base UI, style through the semantic tokens in styles.css, and follow the repo's interaction conventions. Use for ANY change to markup, styling, or controls in either dashboard, however small — a className tweak counts — and especially when adding a new shadcn/Base UI primitive.
 ---
 
 # Editing the dashboard UI
@@ -9,9 +9,9 @@ The React dashboard's interactive controls are canonical [shadcn](https://ui.sha
 Reuse them (and the layout primitives) before hand-rolling anything; extend the set by porting more shadcn components the same way (see below).
 React-compiler rules live in [editing-react](../editing-react/SKILL.md); file placement in [fractal-tree-file-structure](../fractal-tree-file-structure/SKILL.md).
 
-The semantic color tokens and the interaction conventions below apply to the Effect UI port in [`dashboard-effect-ui/`](../../../dashboard-effect-ui) too, which copies `styles.css` verbatim and renders the same classes.
+The semantic color tokens and the interaction conventions below apply to the Effect UI port in [`dashboard/`](../../../dashboard) too, which copies `styles.css` verbatim and renders the same classes.
 That port is what `repo-dive` serves by default; the React dashboard is the fallback behind `--ui react`.
-Its primitives are `effect/ui/kit` components rather than Base UI ones: see [its README](../../../dashboard-effect-ui/README.md) for how they map.
+Its primitives are `effect/ui/kit` components rather than Base UI ones: see [its README](../../../dashboard/README.md) for how they map.
 
 ## What already exists
 
@@ -68,14 +68,14 @@ API notes that differ from Radix: `Select` takes `items` (value→label) so `Sel
 
 ## Class strings are linted
 
-`eslint-plugin-better-tailwindcss` checks every class string in `dashboard-react/src` and `dashboard-effect-ui/src` against that dashboard's `styles.css`: any finding fails `pnpm lint` (unknown, conflicting or unsorted classes alike), and `pnpm fix:eslint` sorts classes and drops duplicates.
+`eslint-plugin-better-tailwindcss` checks every class string in `dashboard-react/src` and `dashboard/src` against that dashboard's `styles.css`: any finding fails `pnpm lint` (unknown, conflicting or unsorted classes alike), and `pnpm fix:eslint` sorts classes and drops duplicates.
 In the React dashboard, it only sees strings in a `className` or `xyzClassName` attribute and in `cn(…)` or `cva(…)` calls, so a class string anywhere else is wrapped in `cn("…")`.
 Name a constant, object key or destructured prop that holds classes `…ClassName`: `no-restricted-syntax` then flags a bare string (or a ternary or `&&` branch) assigned to it, and a template literal with substitutions too; an empty string is left alone.
 Values in a lookup table under other keys and strings returned from a helper are wrapped in `cn("…")` by hand, since nothing enforces it there.
 A lone string in an attribute stays bare (`className="…"`, not `className={cn("…")}`), and an attribute that mixes values uses `cn(a, "…")` rather than a template literal; `no-restricted-syntax` flags both.
 
 In the Effect UI dashboard, it only sees strings in the arguments of a `.class(…)` builder call (a lone string, a ternary branch, the right of `&&` or `??`), of `cn(…)` or `Html.classNames(…)`, and of `classList` methods in imperative DOM code, so a class string anywhere else is wrapped in `cn("…")`.
-That `cn` ([`app/shared/cn.ts`](../../../dashboard-effect-ui/src/app/shared/cn.ts)) is Effect UI's `classNames`: it joins and does not run tailwind-merge, so classes are written out already merged, as the React DOM renders them, and `pnpm fix:eslint` then sorts a pasted React string.
+That `cn` ([`app/shared/cn.ts`](../../../dashboard/src/app/shared/cn.ts)) is Effect UI's `classNames`: it joins and does not run tailwind-merge, so classes are written out already merged, as the React DOM renders them, and `pnpm fix:eslint` then sorts a pasted React string.
 Since neither `cn` nor `.class(…)` merges, the classes in their separate arguments must not compete: the linter checks each string on its own, and nothing catches a conflict between two of them.
 Name what holds classes `class` or `…Class`, after `.class(…)`, never `className`: an option (`{ class: cn("…") }`, `contentClass`, `triggerClass`), a constant, an object key or a destructured prop.
 `no-restricted-syntax` then flags a bare string or a template literal with substitutions declared, assigned or defaulted to it, however deep in ternary branches, `&&` / `||` / `??` operands, `as` / `satisfies` casts or a lookup table's values, and a template literal with substitutions inside `cn(…)` in either dashboard.
@@ -87,4 +87,4 @@ The `lucide` and `visx-*` marker classes the React dashboard's libraries render 
 ## Verifying
 
 `pnpm build:dashboard-react` runs React Compiler (production build only — the dev server does not); if a component misbehaves, check for a silent bail with the logger recipe in [editing-react](../editing-react/SKILL.md).
-To eyeball changes, serve a built dashboard against any indexed repo (`node dist/cli.js dashboard --repo <path>`), or copy a `dashboard.json` into `dashboard-react/public/` and run `pnpm dev:dashboard-react`.
+To eyeball changes, serve a built dashboard against any indexed repo (`node dist/cli.js dashboard --repo <path>`), or copy a `dashboard.json` into `dashboard/public/` or `dashboard-react/public/` and run `pnpm dev:dashboard` or `pnpm dev:dashboard-react`.

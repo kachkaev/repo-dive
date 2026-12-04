@@ -32,12 +32,12 @@ Read it with the other dashboard's counterpart of the file you are changing open
 ## Running it
 
 ```sh
-pnpm build       # builds dist/dashboard-effect-ui along with everything else
+pnpm build       # builds dist/dashboard along with everything else
 node dist/cli.js # scan + index + serve this dashboard for the current repo
 node dist/cli.js report --out report.html
 ```
 
-For a dev server with hot reload, copy a `dashboard.json` into `dashboard-effect-ui/public/` (gitignored) and run `pnpm dev:dashboard-effect-ui`.
+For a dev server with hot reload, copy a `dashboard.json` into `dashboard/public/` (gitignored) and run `pnpm dev:dashboard`.
 It listens on port 5198, one below `pnpm dev:dashboard-react`, so both can run side by side for comparison.
 
 ## File layout
