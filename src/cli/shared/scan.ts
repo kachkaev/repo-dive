@@ -3,11 +3,11 @@ import { createHash } from "node:crypto";
 import {
   Clock,
   Console,
-  Data,
   Duration,
   Effect,
   type PlatformError,
   Ref,
+  Schema,
   type Scope,
 } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
@@ -22,6 +22,7 @@ import {
   type SourceFilesStamp,
   writeCollectorOutput,
 } from "./catalog.ts";
+import { causeMessage } from "./cause-message.ts";
 import {
   type Collector,
   collectorCacheKey,
@@ -63,23 +64,27 @@ export type CommitMeta = {
   readonly subject: string;
 };
 
-export class NotAGitRepositoryError extends Data.TaggedError(
+export class NotAGitRepositoryError extends Schema.TaggedError<NotAGitRepositoryError>()(
   "NotAGitRepositoryError",
-)<{
-  readonly repoPath: string;
-}> {
+  {
+    repoPath: Schema.String,
+  },
+) {
   override get message(): string {
     return `Not a git repository: ${this.repoPath}`;
   }
 }
 
-class CollectorRunError extends Data.TaggedError("CollectorRunError")<{
-  readonly collectorName: string;
-  readonly sha: string;
-  readonly cause: Error;
-}> {
+class CollectorRunError extends Schema.TaggedError<CollectorRunError>()(
+  "CollectorRunError",
+  {
+    collectorName: Schema.String,
+    sha: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
   override get message(): string {
-    return `Collector ${this.collectorName} failed on ${this.sha.slice(0, 10)}: ${this.cause.message}`;
+    return `Collector ${this.collectorName} failed on ${this.sha.slice(0, 10)}: ${causeMessage(this.cause)}`;
   }
 }
 

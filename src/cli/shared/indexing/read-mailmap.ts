@@ -1,16 +1,17 @@
-import { Data, Effect } from "effect";
+import { Effect, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import type { Fact } from "../collectors.ts";
 import { type CommandError, runGit } from "../git.ts";
 import { parseIdentity } from "./parse-identity.ts";
 
-class CheckMailmapOutputError extends Data.TaggedError(
+class CheckMailmapOutputError extends Schema.TaggedError<CheckMailmapOutputError>()(
   "CheckMailmapOutputError",
-)<{
-  readonly contactCount: number;
-  readonly lineCount: number;
-}> {
+  {
+    contactCount: Schema.Int,
+    lineCount: Schema.Int,
+  },
+) {
   override get message(): string {
     return `git check-mailmap answered ${this.contactCount} contacts with ${this.lineCount} lines`;
   }

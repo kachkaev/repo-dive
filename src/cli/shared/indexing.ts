@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { Console, Data, Effect } from "effect";
+import { Console, Effect, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import type { ContributorKind } from "../../config.ts";
@@ -28,11 +28,12 @@ import { readRemoteUrl } from "./indexing/remote.ts";
 import { languageOfExtension } from "./languages.ts";
 import { listCommits, listLineages, resolveRepoRoot } from "./scan.ts";
 
-class NoCollectedCommitsError extends Data.TaggedError(
+class NoCollectedCommitsError extends Schema.TaggedError<NoCollectedCommitsError>()(
   "NoCollectedCommitsError",
-)<{
-  readonly commitsPath: string;
-}> {
+  {
+    commitsPath: Schema.String,
+  },
+) {
   override get message(): string {
     return `No collected commits found in ${this.commitsPath} — run \`repo-dive scan\` first.`;
   }

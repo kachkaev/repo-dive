@@ -5,14 +5,14 @@ import { DatabaseSync } from "node:sqlite";
 import { Console, Effect, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
+import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
 import { resolveRepoRoot } from "./scan.ts";
 
 /**
- * Failure of a metrics-cube query. Schema-backed so it can cross the MCP
- * serialization boundary (see {@link ./mcp.ts}).
+ * Failure of a metrics-cube query. It crosses the MCP serialization boundary
+ * (see {@link ./mcp.ts}).
  */
-// eslint-disable-next-line unicorn/throw-new-error -- false positive: Schema.TaggedError is a class factory, not an error constructor
 export class QueryError extends Schema.TaggedError<QueryError>()("QueryError", {
   reason: Schema.String,
 }) {
@@ -115,10 +115,7 @@ export const query = (
 ): Effect.Effect<QueryResult, QueryError> =>
   Effect.try({
     try: () => executeQuery(catalogPath, sql, maxRows),
-    catch: (cause) =>
-      new QueryError({
-        reason: cause instanceof Error ? cause.message : String(cause),
-      }),
+    catch: (cause) => new QueryError({ reason: causeMessage(cause) }),
   });
 
 export const runQuery = Effect.fn("runQuery")(function* ({

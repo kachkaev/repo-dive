@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { Data, Result } from "effect";
+import { Result, Schema } from "effect";
 
 import { churnCollector } from "./collectors/churn.ts";
 import { commitMetaCollector } from "./collectors/commit-meta.ts";
@@ -32,13 +32,14 @@ export const builtInCollectors: readonly Collector[] = [
   fileSurvivalCollector,
 ];
 
-export class UnknownCollectorError extends Data.TaggedError(
+export class UnknownCollectorError extends Schema.TaggedError<UnknownCollectorError>()(
   "UnknownCollectorError",
-)<{
-  readonly name: string;
-}> {
+  {
+    collectorName: Schema.String,
+  },
+) {
   override get message(): string {
-    return `Unknown collector: ${this.name}. Available: ${builtInCollectors
+    return `Unknown collector: ${this.collectorName}. Available: ${builtInCollectors
       .map((candidate) => candidate.name)
       .join(", ")}`;
   }
@@ -62,7 +63,7 @@ export const resolveCollectors = (
       (candidate) => candidate.name === name,
     );
     if (!collector) {
-      return Result.fail(new UnknownCollectorError({ name }));
+      return Result.fail(new UnknownCollectorError({ collectorName: name }));
     }
     resolved.push(collector);
   }

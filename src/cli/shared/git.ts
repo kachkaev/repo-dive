@@ -1,11 +1,14 @@
-import { Data, Effect, type PlatformError, type Scope, Stream } from "effect";
+import { Effect, type PlatformError, Schema, type Scope, Stream } from "effect";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 
-class GitCommandError extends Data.TaggedError("GitCommandError")<{
-  readonly args: readonly string[];
-  readonly exitCode: number;
-  readonly stderr: string;
-}> {
+class GitCommandError extends Schema.TaggedError<GitCommandError>()(
+  "GitCommandError",
+  {
+    args: Schema.Array(Schema.String),
+    exitCode: Schema.Int,
+    stderr: Schema.String,
+  },
+) {
   override get message(): string {
     return `${this.args.join(" ")} exited with code ${this.exitCode}${
       this.stderr ? `:\n${this.stderr.trim()}` : ""

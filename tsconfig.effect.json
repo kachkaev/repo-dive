@@ -20,7 +20,9 @@
           "experimentalApiUsage": "off",
           // As in Effect's own repository: a function that returns an effect
           // is written with Effect.fn or Effect.fnUntraced.
-          "effectFnOpportunity": "error"
+          "effectFnOpportunity": "error",
+          // Errors are Schema.TaggedError, as in Effect's own guide.
+          "preferSchemaTaggedError": "warning"
         }
       }
     ]

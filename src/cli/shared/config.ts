@@ -3,7 +3,7 @@ import { registerHooks } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { Data, Effect, Predicate } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 
 import {
   builtInFilePurposes,
@@ -14,6 +14,7 @@ import {
   type FilePurposeRule,
   type WeekStart,
 } from "../../config.ts";
+import { causeMessage } from "./cause-message.ts";
 import {
   builtInFilePurposeDetails,
   createFilePurposes,
@@ -663,25 +664,29 @@ const registerSelfResolutionFallback = (): void => {
 };
 
 /** `repo-dive.config.*` exists but could not be imported. */
-class ConfigImportError extends Data.TaggedError("ConfigImportError")<{
-  readonly configPath: string;
-  readonly cause: unknown;
-}> {
+class ConfigImportError extends Schema.TaggedError<ConfigImportError>()(
+  "ConfigImportError",
+  {
+    configPath: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
   override get message(): string {
-    return `Failed to load ${path.basename(this.configPath)}: ${
-      this.cause instanceof Error ? this.cause.message : String(this.cause)
-    }`;
+    return `Failed to load ${path.basename(this.configPath)}: ${causeMessage(
+      this.cause,
+    )}`;
   }
 }
 
 /** `repo-dive.config.*` was imported but does not describe a valid config. */
-class InvalidConfigError extends Data.TaggedError("InvalidConfigError")<{
-  readonly cause: unknown;
-}> {
+class InvalidConfigError extends Schema.TaggedError<InvalidConfigError>()(
+  "InvalidConfigError",
+  {
+    cause: Schema.Defect(),
+  },
+) {
   override get message(): string {
-    return this.cause instanceof Error
-      ? this.cause.message
-      : String(this.cause);
+    return causeMessage(this.cause);
   }
 }
 

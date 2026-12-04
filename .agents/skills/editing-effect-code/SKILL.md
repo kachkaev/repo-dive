@@ -1,6 +1,6 @@
 ---
 name: editing-effect-code
-description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — Data.TaggedError for in-process errors, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
+description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — errors as Schema.TaggedError with the message computed in a getter, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
 license: MIT
 metadata:
   author: kachkaev
@@ -9,7 +9,7 @@ metadata:
 
 # Editing Effect code
 
-The rules below are for the CLI in [`src/`](../../../src) — layers provided only at the entrypoint, `Data.TaggedError`, the child-process helpers and the rest.
+The rules below are for the CLI in [`src/`](../../../src) — layers provided only at the entrypoint, the child-process helpers and the rest.
 The Effect UI dashboard in [`dashboard/`](../../../dashboard) follows "Building user interfaces with `effect/ui`" in `node_modules/effect/AGENTS.md`, with the guides it links to in `node_modules/effect/ai-docs/src/90_ui/`, and [its own README](../../../dashboard/README.md) instead: there, each component provides its own Layers with `Component.provide`.
 
 ## Start from Effect's own guide
@@ -38,7 +38,7 @@ Run that script rather than `pnpm exec tsc`: plain `tsc` ignores the plugin and 
 They cover what `AGENTS.md` asks for and more: floating effects, a missing `return yield*` before an effect that never succeeds, an untyped `Error` or `unknown` in the error channel, a function returning `Effect.gen` instead of using `Effect.fn` and so on.
 [`tsconfig.effect.json`](../../../tsconfig.effect.json), which the CLI's and the dashboard's tsconfig extend, configures them.
 Like Effect's own repository, it makes `effectFnOpportunity` an error, turns the unstable-API warnings off (`effect/cli`, `effect/ui` and the platform services are all unstable) and leaves suggestions out of the check.
-Unlike it, `globalErrorInEffectFailure` stays on and warnings fail the check, as ESLint's do here.
+Unlike it, `globalErrorInEffectFailure` stays on, `preferSchemaTaggedError` warns (see [Errors](#errors)) and warnings fail the check, as ESLint's do here.
 Every other rule keeps its default severity.
 
 Fix what it reports.
@@ -53,9 +53,6 @@ Where a rule misreads deliberate code, disable it for that line with a reason:
 
 These are deliberate — don't "fix" them:
 
-- **In-process errors use `Data.TaggedError`**, not the guide's `Schema.TaggedError`.
-  They are never encoded, so a schema for every field would buy nothing.
-  Errors that do cross a serialization boundary use `Schema.TaggedError` — e.g. MCP tool `failure` schemas in [`query.ts`](../../../src/cli/shared/query.ts).
 - **No `Context.Service` of our own yet.**
   Shared logic is plain functions that declare platform services in `R` (see below); add a service when a dependency needs a swappable implementation, not to wrap every module.
 - **The `Collector` plugin contract keeps `Error` in its error channel**: collectors produce heterogeneous failures, and tagged errors still flow through it.
@@ -63,14 +60,17 @@ These are deliberate — don't "fix" them:
 
 ## Errors
 
-Compute the human message in a getter:
+Define errors with `Schema.TaggedError`, as `AGENTS.md` does (`preferSchemaTaggedError` flags `Data.TaggedError`), and compute the human message in a getter rather than storing it in a `message` field:
 
 ```ts
-class GitCommandError extends Data.TaggedError("GitCommandError")<{
-  readonly args: readonly string[];
-  readonly exitCode: number;
-  readonly stderr: string;
-}> {
+class GitCommandError extends Schema.TaggedError<GitCommandError>()(
+  "GitCommandError",
+  {
+    args: Schema.Array(Schema.String),
+    exitCode: Schema.Int,
+    stderr: Schema.String,
+  },
+) {
   override get message(): string {
     return `${this.args.join(" ")} exited with code ${this.exitCode}`;
   }
@@ -81,7 +81,10 @@ class GitCommandError extends Data.TaggedError("GitCommandError")<{
   Never collapse to `Error` via `mapError(toError)`-style helpers; a union like `GitCommandError | PlatformError.PlatformError` still extends `Error`, so wider annotations downstream keep compiling.
 - **Match on `_tag`, not `instanceof`** — `Effect.catchIf((e) => e._tag === "..." && ..., ...)` for conditional recovery (non-matches re-fail with the original cause preserved).
 - **Wrap, don't stringify.**
-  When wrapping a child error, carry it in a `cause` field and compute the display string in `get message()` — never bake `error.message` into a new error's string.
+  When wrapping a child error, carry it in `cause: Schema.Defect()` (typed `unknown`) and compute the display string in `get message()`, reading it with [`causeMessage`](../../../src/cli/shared/cause-message.ts) — never bake `error.message` into a new error's string.
+- **Make no field narrower than the values passed to it.**
+  The constructor validates its fields and throws on a mismatch (`Schema.Int` rejects `1.5` and `NaN`), so an unpredictable value goes in `Schema.Defect()` or `Schema.Unknown`.
+- **Don't name a field `name`**: it shadows the error's own `name`, so logs show the field instead of the error type.
 - `Effect.try` / `Effect.tryPromise`: use the single-argument form (failures become tagged `Cause.UnknownError`) when the failure has no domain meaning; use `{ try, catch: (cause) => new SomeTaggedError({ cause }) }` when it does.
   No `toError` helpers.
 - A missing binary spawns as `PlatformError` with `reason._tag === "NotFound"` — match that, not `message.includes("ENOENT")`.

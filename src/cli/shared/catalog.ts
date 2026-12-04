@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Data, DateTime, Effect, Predicate } from "effect";
+import { DateTime, Effect, Predicate, Schema } from "effect";
 
 import type { Collector } from "./collectors.ts";
 import { defaultCatalogDirName } from "./config.ts";
@@ -49,18 +49,24 @@ export const legacyCatalogHint = (legacyRootPath: string) =>
   `  mv ${legacyCatalogDirName} ${defaultCatalogDirName}\n` +
   "Or delete it to collect from scratch.";
 
-class LegacyCatalogError extends Data.TaggedError("LegacyCatalogError")<{
-  readonly legacyRootPath: string;
-}> {
+class LegacyCatalogError extends Schema.TaggedError<LegacyCatalogError>()(
+  "LegacyCatalogError",
+  {
+    legacyRootPath: Schema.String,
+  },
+) {
   override get message(): string {
     return legacyCatalogHint(this.legacyRootPath);
   }
 }
 
-class CatalogFormatError extends Data.TaggedError("CatalogFormatError")<{
-  readonly rootPath: string;
-  readonly formatVersion: unknown;
-}> {
+class CatalogFormatError extends Schema.TaggedError<CatalogFormatError>()(
+  "CatalogFormatError",
+  {
+    rootPath: Schema.String,
+    formatVersion: Schema.Unknown,
+  },
+) {
   override get message(): string {
     return (
       `Catalog at ${this.rootPath} has format version ${String(this.formatVersion)}, ` +
