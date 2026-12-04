@@ -3,6 +3,7 @@ import type { ChildProcessSpawner } from "effect/process";
 
 import type { ResolvedConfig } from "../../config.ts";
 import type { ResolvedFilePurpose } from "../../file-purposes.ts";
+import type { TreeBlob } from "../../git.ts";
 import type { SamplingPolicy } from "../../sampling.ts";
 
 type CollectContext = {
@@ -22,6 +23,16 @@ type CollectContext = {
    * content-level collectors read and blame. See {@link Collector.scansSourceFiles}.
    */
   readonly isSourceFile: (filePath: string) => boolean;
+  /**
+   * Every file in the commit's tree. `scan` lists the tree at most once per
+   * commit and shares the result between its collectors: on a large repository
+   * the listing costs more than everything else a cached collector does.
+   */
+  readonly listTree: () => Effect.Effect<
+    readonly TreeBlob[],
+    Error,
+    ChildProcessSpawner.ChildProcessSpawner
+  >;
   /** Present only for `worktree` collectors: a detached checkout of the commit. */
   readonly worktreePath?: string | undefined;
 };

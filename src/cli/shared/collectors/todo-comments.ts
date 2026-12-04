@@ -60,15 +60,16 @@ export const todoCommentsCollector: Collector = {
   strategy: "tree",
   scansSourceFiles: true,
   defaultSampling: "all",
-  collect: ({ repoRoot, catalogPath, sha, cacheKey, isSourceFile }) =>
+  collect: ({ repoRoot, catalogPath, listTree, cacheKey, isSourceFile }) =>
     scanTreeWithBlobCache({
       repoRoot,
       catalogPath,
-      sha,
+      listTree,
       collectorName: "todo-comments",
       cacheKey,
       isSourceFile,
       scanContent: scanFileForTodos,
+      emptyResult: { total: 0, byMarker: {} },
     }).pipe(
       Effect.map((files) => mergeTodos(files.map((file) => file.result))),
     ),

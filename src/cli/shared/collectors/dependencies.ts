@@ -61,11 +61,11 @@ export const dependenciesCollector: Collector = {
   version: "4",
   strategy: "tree",
   defaultSampling: "all",
-  collect: ({ repoRoot, catalogPath, sha, cacheKey }) =>
+  collect: ({ repoRoot, catalogPath, listTree, cacheKey }) =>
     scanTreeFilesWithBlobCache({
       repoRoot,
       catalogPath,
-      sha,
+      listTree,
       collectorName: "dependencies",
       cacheKey,
       include: (filePath) =>

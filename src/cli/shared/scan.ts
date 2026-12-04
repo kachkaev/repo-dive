@@ -28,7 +28,12 @@ import {
 } from "./collectors.ts";
 import { loadConfig } from "./config.ts";
 import type { FilePurposes } from "./file-purposes.ts";
-import { type CommandError, listTreeBlobs, runGit } from "./git.ts";
+import {
+  type CommandError,
+  listTreeBlobs,
+  runGit,
+  type TreeBlob,
+} from "./git.ts";
 import { warnAboutIgnoreFiles } from "./ignore-files.ts";
 import {
   parseSamplingPolicy,
@@ -461,13 +466,18 @@ export const summarizeCommits = (
 export const formatTimeLeft = (seconds: number): string =>
   seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m`;
 
+type ListTree = () => Effect.Effect<
+  readonly TreeBlob[],
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner
+>;
+
 /** Hashes a commit's source files, in the order of its tree listing. */
 const sourceFilesPathsKey = (
-  repoRoot: string,
-  sha: string,
+  listTree: ListTree,
   filePurposes: FilePurposes,
 ): Effect.Effect<string, Error, ChildProcessSpawner.ChildProcessSpawner> =>
-  listTreeBlobs(repoRoot, sha).pipe(
+  listTree().pipe(
     Effect.map((blobs) => {
       const hash = createHash("sha256");
       for (const { filePath } of blobs) {
@@ -486,6 +496,7 @@ const runCollector = ({
   cacheKey,
   filePurposes,
   sourceFiles,
+  listTree,
   worktreePath,
 }: {
   readonly catalog: Catalog;
@@ -494,6 +505,7 @@ const runCollector = ({
   readonly cacheKey: string;
   readonly filePurposes: FilePurposes;
   readonly sourceFiles: SourceFilesStamp | undefined;
+  readonly listTree: ListTree;
   readonly worktreePath?: string | undefined;
 }): Effect.Effect<
   void,
@@ -507,6 +519,7 @@ const runCollector = ({
       sha,
       cacheKey,
       isSourceFile: (filePath) => filePurposes.classify(filePath).source,
+      listTree,
       worktreePath,
     })
     .pipe(
@@ -564,6 +577,8 @@ const collectCommit = Effect.fn("collectCommit")(function* ({
 
   // Listed at most once per commit, and only when something is left to do: an
   // up-to-date catalog stays a matter of reading sidecars.
+  const cachedTree = yield* Effect.cached(listTreeBlobs(catalog.repoRoot, sha));
+  const listTree: ListTree = () => cachedTree;
   let sourceFiles: SourceFilesStamp | undefined;
 
   for (const collector of collectors) {
@@ -578,8 +593,7 @@ const collectCommit = Effect.fn("collectCommit")(function* ({
     if (collector.scansSourceFiles) {
       if (sourceFiles === undefined) {
         const pathsKey = yield* sourceFilesPathsKey(
-          catalog.repoRoot,
-          sha,
+          listTree,
           filePurposes,
         ).pipe(
           Effect.catch((error) => {
@@ -626,6 +640,7 @@ const collectCommit = Effect.fn("collectCommit")(function* ({
         cacheKey: cacheKeyOf(collector),
         filePurposes,
         sourceFiles,
+        listTree,
       }),
     ).pipe(
       Effect.as(undefined),
@@ -653,6 +668,7 @@ const collectCommit = Effect.fn("collectCommit")(function* ({
               cacheKey: cacheKeyOf(collector),
               filePurposes,
               sourceFiles,
+              listTree,
               worktreePath,
             }),
           ).pipe(

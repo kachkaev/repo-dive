@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { getBlobCache } from "../../blob-cache.ts";
-import { listTreeBlobs, runCommandBytes } from "../../git.ts";
+import { runCommandBytes, type TreeBlob } from "../../git.ts";
 
 /**
  * Text this large is practically never written by hand, and every source file
@@ -60,12 +60,31 @@ const fetchBlobContents = (
       );
 
 /**
- * Parsed results memo shared across commits within one process. Successive
- * commits share almost their whole tree, so this keeps the per-commit work
- * proportional to what changed rather than to the tree size.
+ * Parsed results memo shared across commits within one process, one map per
+ * (collector, fingerprint) namespace. Successive commits share almost their
+ * whole tree, so this keeps the per-commit work proportional to what changed
+ * rather than to the tree size.
  */
-const parsedMemo = new Map<string, unknown>();
-const parsedMemoCapacity = 400_000;
+const parsedMemos = new Map<string, Map<string, unknown>>();
+const parsedMemoCapacity = 200_000;
+
+/**
+ * Stands in for a result equal to the collector's `emptyResult`: such a file
+ * contributes nothing to the commit's totals, so it is left out of the results
+ * instead of being merged in as zeros — most files have no directives or TODOs.
+ */
+const emptyMarker = Symbol("empty");
+
+const memoFor = (namespace: string): Map<string, unknown> => {
+  let memo = parsedMemos.get(namespace);
+  if (memo === undefined) {
+    memo = new Map();
+    parsedMemos.set(namespace, memo);
+  } else if (memo.size > parsedMemoCapacity) {
+    memo.clear();
+  }
+  return memo;
+};
 
 /**
  * Computes a content-derived result for every source file in a commit's tree,
@@ -74,21 +93,33 @@ const parsedMemoCapacity = 400_000;
 export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   repoRoot,
   catalogPath,
-  sha,
+  listTree,
   collectorName,
   cacheKey,
   isSourceFile,
   scanContent,
+  emptyResult,
 }: {
   readonly repoRoot: string;
   readonly catalogPath: string;
-  readonly sha: string;
+  /** The commit's tree listing (see {@link CollectContext.listTree}). */
+  readonly listTree: () => Effect.Effect<
+    readonly TreeBlob[],
+    Error,
+    ChildProcessSpawner.ChildProcessSpawner
+  >;
   readonly collectorName: string;
   /** The collector's cache fingerprint (see {@link CollectContext.cacheKey}). */
   readonly cacheKey: string;
   readonly isSourceFile: (filePath: string) => boolean;
   /** Pure per-file scan; its JSON-encoded result is what gets cached. */
   readonly scanContent: (content: string) => unknown;
+  /**
+   * What `scanContent` returns for a file with nothing to report. Files whose
+   * result encodes the same are omitted from the returned list, so a caller
+   * may pass it only when such files add nothing to its totals.
+   */
+  readonly emptyResult?: unknown;
 }): Effect.fn.Return<
   Array<{ filePath: string; result: unknown }>,
   Error,
@@ -96,30 +127,27 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
 > {
   // Sizes are known up front, so a blob too large to scan is never even read: a
   // rule can make anything source, a 400 MB model file included.
-  const blobs = (yield* listTreeBlobs(repoRoot, sha)).filter(
+  const blobs = (yield* listTree()).filter(
     (blob) => isSourceFile(blob.filePath) && blob.sizeBytes <= maxBlobBytes,
   );
   const cache = getBlobCache(catalogPath);
-
-  const memoKey = (blobSha: string) =>
-    `${collectorName}:${cacheKey}:${blobSha}`;
-  if (parsedMemo.size > parsedMemoCapacity) {
-    parsedMemo.clear();
-  }
+  const memo = memoFor(`${collectorName}:${cacheKey}`);
+  const emptyJson =
+    emptyResult === undefined ? undefined : JSON.stringify(emptyResult);
+  const remember = (blobSha: string, raw: string, parsed: () => unknown) => {
+    memo.set(blobSha, raw === emptyJson ? emptyMarker : parsed());
+  };
 
   const unseenShas = [
     ...new Set(
-      blobs
-        .map((blob) => blob.blobSha)
-        .filter((blobSha) => !parsedMemo.has(memoKey(blobSha))),
+      blobs.map((blob) => blob.blobSha).filter((blobSha) => !memo.has(blobSha)),
     ),
   ];
 
   // Second level: the on-disk cache survives across runs.
   const cachedRaw = cache.getMany(collectorName, cacheKey, unseenShas);
   for (const [blobSha, raw] of cachedRaw) {
-    const parsed: unknown = JSON.parse(raw);
-    parsedMemo.set(memoKey(blobSha), parsed);
+    remember(blobSha, raw, (): unknown => JSON.parse(raw));
   }
 
   // Third level: read and scan blobs nobody has ever seen.
@@ -129,19 +157,21 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
     const fresh = new Map<string, string>();
     for (const [blobSha, content] of contents) {
       const result = scanContent(content);
-      fresh.set(blobSha, JSON.stringify(result));
-      parsedMemo.set(memoKey(blobSha), result);
+      const raw = JSON.stringify(result);
+      fresh.set(blobSha, raw);
+      remember(blobSha, raw, () => result);
     }
     cache.setMany(collectorName, cacheKey, fresh);
   }
 
   const results: Array<{ filePath: string; result: unknown }> = [];
   for (const blob of blobs) {
-    if (parsedMemo.has(memoKey(blob.blobSha))) {
-      results.push({
-        filePath: blob.filePath,
-        result: parsedMemo.get(memoKey(blob.blobSha)),
-      });
+    const result = memo.get(blob.blobSha);
+    if (
+      result !== emptyMarker &&
+      (result !== undefined || memo.has(blob.blobSha))
+    ) {
+      results.push({ filePath: blob.filePath, result });
     }
   }
   return results;
