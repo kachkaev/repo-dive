@@ -38,6 +38,7 @@ fabfile
 flexbox
 FFFD
 gapless
+gicentre
 gilot
 gitext
 gitinspector
