@@ -25,13 +25,17 @@ type BarListSegment = {
 };
 
 /**
- * Horizontal labeled bars for ranked categories (top rules, AI identities).
+ * A ranked list of labeled counts (top rules), read number first: each item is
+ * its count, its label, and a thin bar beneath the label on a scale shared by
+ * the whole list. Labels wrap rather than truncate, since a rule name cut short
+ * can hide which plugin it belongs to. On wider screens the list flows into
+ * two columns, down the first and then the second, so the ranking still reads
+ * top to bottom.
  *
  * A view function rather than a component: like its React counterpart it
  * holds no state. Hovering is all CSS — a linked label shifts its color and
- * gains an underline (`hover:` classes) — and the full label of a truncated
- * one shows in the browser's own tooltip, through `title`. Charts that track
- * the pointer themselves are components; see the README.
+ * gains an underline (`hover:` classes). Charts that track the pointer
+ * themselves are components; see the README.
  */
 export const BarList = <M>(
   h: Html.H<M>,
@@ -50,17 +54,23 @@ export const BarList = <M>(
   const barColor = options.color ?? "var(--series-1)";
   const max = Math.max(...items.map((item) => item.value), 1);
 
-  return h.ul.class("space-y-1.5").children(
+  return h.ul.class("gap-x-10 sm:columns-2").children(
     items.map((item) =>
       h.li
         .key(item.id)
-        .class("flex items-center gap-3 text-sm")
+        // `py-1` rather than a margin, so a column break never strands a
+        // gap at the top of the second column
+        .class(
+          "grid break-inside-avoid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2.5 py-1",
+        )
         .children(
           h.span
+            .class("text-right text-sm font-medium tabular-nums")
+            .children(formatCount(item.value)),
+          h.span
             .class(
-              "w-56 truncate text-right font-mono text-xs text-(--text-secondary)",
+              "self-center font-mono text-xs wrap-anywhere text-(--text-secondary)",
             )
-            .attr("title", item.label)
             .children(
               item.href
                 ? h.a
@@ -74,7 +84,9 @@ export const BarList = <M>(
                 : item.label,
             ),
           h.span
-            .class("relative h-4 flex-1 rounded-xs bg-(--surface-2)")
+            .class(
+              "relative col-start-2 mt-1 h-1.5 rounded-xs bg-(--surface-2)",
+            )
             .children(
               // Each part grows from a zero basis in proportion to its value,
               // so the parts split the bar's width exactly; a 1px gap keeps
@@ -106,9 +118,6 @@ export const BarList = <M>(
                   ),
                 ),
             ),
-          h.span
-            .class("w-12 text-right text-xs font-medium tabular-nums")
-            .children(formatCount(item.value)),
         ),
     ),
   );

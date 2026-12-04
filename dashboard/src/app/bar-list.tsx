@@ -1,6 +1,13 @@
 import { formatCount } from "./shared/format.ts";
 
-/** Horizontal labeled bars for ranked categories (top rules, AI identities). */
+/**
+ * A ranked list of labeled counts (top rules), read number first: each item is
+ * its count, its label, and a thin bar beneath the label on a scale shared by
+ * the whole list. Labels wrap rather than truncate, since a rule name cut short
+ * can hide which plugin it belongs to. On wider screens the list flows into
+ * two columns, down the first and then the second, so the ranking still reads
+ * top to bottom.
+ */
 export function BarList({
   items,
   color,
@@ -39,13 +46,18 @@ export function BarList({
   const max = Math.max(...items.map((item) => item.value), 1);
 
   return (
-    <ul className="space-y-1.5">
+    <ul className="gap-x-10 sm:columns-2">
       {items.map((item) => (
-        <li key={item.id} className="flex items-center gap-3 text-sm">
-          <span
-            className="w-56 truncate text-right font-mono text-xs text-(--text-secondary)"
-            title={item.label}
-          >
+        // `py-1` rather than a margin, so a column break never strands a gap
+        // at the top of the second column
+        <li
+          key={item.id}
+          className="grid break-inside-avoid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2.5 py-1"
+        >
+          <span className="text-right text-sm font-medium tabular-nums">
+            {formatCount(item.value)}
+          </span>
+          <span className="self-center font-mono text-xs wrap-anywhere text-(--text-secondary)">
             {item.href ? (
               <a
                 href={item.href}
@@ -59,7 +71,7 @@ export function BarList({
               item.label
             )}
           </span>
-          <span className="relative h-4 flex-1 rounded-xs bg-(--surface-2)">
+          <span className="relative col-start-2 mt-1 h-1.5 rounded-xs bg-(--surface-2)">
             {/* Each part grows from a zero basis in proportion to its value,
                 so the parts split the bar's width exactly; a 1px gap keeps two
                 neighbors apart when their colors sit close. */}
@@ -85,9 +97,6 @@ export function BarList({
                 />
               ))}
             </span>
-          </span>
-          <span className="w-12 text-right text-xs font-medium tabular-nums">
-            {formatCount(item.value)}
           </span>
         </li>
       ))}
