@@ -1,0 +1,30 @@
+{
+  // Effect's own diagnostics, shared by the CLI's and the Effect UI
+  // dashboard's tsconfig. `pnpm lint:tsc` reports them through
+  // `effect-tsgo tsc`; plain `tsc` ignores the plugin. Warnings and errors
+  // fail the check. Suggestions are left out of it: they show only in an
+  // editor whose TypeScript server is `effect-tsgo` (see `effect-tsgo setup`).
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        // The quick fixes for effectFnOpportunity offer both Effect.fn("name")
+        // and Effect.fnUntraced.
+        "effectFn": ["span", "untraced"],
+        "diagnosticSeverity": {
+          // As in Effect's own repository: effect/cli, effect/ui and the
+          // platform services are all marked unstable, and using them is a
+          // choice, not a mistake.
+          "unstableApiUsage": "off",
+          "experimentalApiUsage": "off",
+          // As in Effect's own repository: a function that returns an effect
+          // is written with Effect.fn or Effect.fnUntraced.
+          "effectFnOpportunity": "error",
+          // Errors are Schema.TaggedError, as in Effect's own guide.
+          "preferSchemaTaggedError": "warning"
+        }
+      }
+    ]
+  }
+}

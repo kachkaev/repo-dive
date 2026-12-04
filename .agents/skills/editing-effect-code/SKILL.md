@@ -34,10 +34,12 @@ Write functions that return an effect with `Effect.fn("name")` where a span help
 ## Effect's diagnostics
 
 `pnpm lint:tsc` type-checks with `effect-tsgo tsc` from [`@effect/tsgo`](https://github.com/Effect-TS/tsgo), which adds Effect's language service to TypeScript 7.
-It reports what `AGENTS.md` asks for and more: floating effects, a missing `return yield*` before an effect that never succeeds, an untyped `Error` or `unknown` in the error channel and so on.
-The `@effect/language-service` plugin in [`tsconfig.json`](../../../tsconfig.json) and [`dashboard/tsconfig.json`](../../../dashboard/tsconfig.json) keeps each rule's default severity.
-Like Effect's own repository, it leaves suggestions to the editor and turns off the unstable-API warnings, since `effect/cli`, `effect/ui` and the platform services are all unstable.
-Unlike it, warnings fail the check, as ESLint's do here.
+Run that script rather than `pnpm exec tsc`: plain `tsc` ignores the plugin and reports none of Effect's diagnostics.
+They cover what `AGENTS.md` asks for and more: floating effects, a missing `return yield*` before an effect that never succeeds, an untyped `Error` or `unknown` in the error channel, a function returning `Effect.gen` instead of using `Effect.fn` and so on.
+[`tsconfig.effect.json`](../../../tsconfig.effect.json), which the CLI's and the dashboard's tsconfig extend, configures them.
+Like Effect's own repository, it makes `effectFnOpportunity` an error, turns the unstable-API warnings off (`effect/cli`, `effect/ui` and the platform services are all unstable) and leaves suggestions out of the check.
+Unlike it, `globalErrorInEffectFailure` stays on, `preferSchemaTaggedError` warns (see [Errors](#errors)) and warnings fail the check, as ESLint's do here.
+Every other rule keeps its default severity.
 
 Fix what it reports.
 Where a rule misreads deliberate code, disable it for that line with a reason:
