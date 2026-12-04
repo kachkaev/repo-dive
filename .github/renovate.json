@@ -6,7 +6,13 @@
       "description": "Group packages released in lockstep from the Effect monorepo. Renovate's own `group:monorepos` preset matches on `matchSourceUrls`, which does not work here: `monorepo.json` lists `Effect-TS/effect-smol`, while the published packages point at `Effect-TS/effect`. Matching on package names instead keeps the group working no matter where the sources move. Still needed as of the 4.0.0 stable release: https://github.com/renovatebot/renovate/pull/44751, which adds `Effect-TS/effect` to the preset, is not merged yet.",
       "groupName": "effect monorepo",
       "matchManagers": ["npm"],
-      "matchPackageNames": ["effect", "@effect/**"]
+      "matchPackageNames": ["effect", "@effect/**", "!@effect/tsgo"]
+    },
+    {
+      "description": "Upgrade @effect/tsgo together with the TypeScript it patches. It ships Effect-patched builds of specific TypeScript versions, released from Effect-TS/tsgo rather than the Effect monorepo, and `effect-tsgo tsc` silently falls back to its latest supported build when the installed `@typescript/native` is not one of them. Grouping them makes the two upgrades land together; it cannot help when a TypeScript release has no @effect/tsgo build yet.",
+      "groupName": "TypeScript native and @effect/tsgo",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["@typescript/native", "@effect/tsgo"]
     }
   ]
 }

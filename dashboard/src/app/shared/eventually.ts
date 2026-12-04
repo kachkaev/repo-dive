@@ -7,7 +7,8 @@ import { Effect, Schedule } from "effect";
  * the Model to settle rather than for a fixed time.
  */
 export const eventually = (assertion: () => void) =>
-  Effect.try({ try: assertion, catch: (error) => error }).pipe(
+  Effect.try(assertion).pipe(
     Effect.retry({ schedule: Schedule.spaced("5 millis"), times: 200 }),
-    Effect.orDie,
+    // Die with the assertion's own error, so the test reports its diff.
+    Effect.catch((error) => Effect.die(error.cause)),
   );

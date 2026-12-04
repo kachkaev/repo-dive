@@ -17,7 +17,7 @@ export const mcpCommand = Command.make("mcp", {
   Command.withHandler(
     Effect.fn("runMcp")(function* (config) {
       const layer = yield* buildMcpLayer(config.repoPath);
-      yield* Layer.launch(layer);
+      return yield* Layer.launch(layer);
     }),
   ),
 );

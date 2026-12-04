@@ -31,6 +31,24 @@ Effect's [LLM guide](https://effect.website/blog/the-one-weird-git-trick-that-ma
 Follow `AGENTS.md` unless this skill says otherwise.
 Write functions that return an effect with `Effect.fn("name")` where a span helps (command handlers, I/O-level helpers such as `runGit`) and `Effect.fnUntraced` on per-commit or per-file hot paths (collectors, lockfile parsers), and use `Predicate` guards such as `Predicate.isObject` instead of local helpers.
 
+## Effect's diagnostics
+
+`pnpm lint:tsc` type-checks with `effect-tsgo tsc` from [`@effect/tsgo`](https://github.com/Effect-TS/tsgo), which adds Effect's language service to TypeScript 7.
+Run that script rather than `pnpm exec tsc`: plain `tsc` ignores the plugin and reports none of Effect's diagnostics.
+They cover what `AGENTS.md` asks for and more: floating effects, a missing `return yield*` before an effect that never succeeds, an untyped `Error` or `unknown` in the error channel, a function returning `Effect.gen` instead of using `Effect.fn` and so on.
+[`tsconfig.effect.json`](../../../tsconfig.effect.json), which the CLI's and the dashboard's tsconfig extend, configures them.
+Like Effect's own repository, it makes `effectFnOpportunity` an error, turns the unstable-API warnings off (`effect/cli`, `effect/ui` and the platform services are all unstable) and leaves suggestions out of the check.
+Unlike it, `globalErrorInEffectFailure` stays on and warnings fail the check, as ESLint's do here.
+Every other rule keeps its default severity.
+
+Fix what it reports.
+Where a rule misreads deliberate code, disable it for that line with a reason:
+
+```ts
+// Forked on purpose: …
+// @effect-diagnostics-next-line floatingEffect:off
+```
+
 ## Where this repo departs from `AGENTS.md`
 
 These are deliberate — don't "fix" them:

@@ -1,5 +1,5 @@
 {
-  "extends": "@tsconfig/strictest/tsconfig.json",
+  "extends": ["@tsconfig/strictest/tsconfig.json", "../tsconfig.effect.json"],
   "compilerOptions": {
     "module": "esnext",
     "moduleResolution": "bundler",

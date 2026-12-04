@@ -183,5 +183,5 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
   }
 
   // Keep the process alive until interrupted.
-  yield* Effect.never;
+  return yield* Effect.never;
 });

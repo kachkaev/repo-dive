@@ -1,7 +1,8 @@
 {
   "extends": [
     "@tsconfig/node-ts/tsconfig.json",
-    "@tsconfig/strictest/tsconfig.json"
+    "@tsconfig/strictest/tsconfig.json",
+    "./tsconfig.effect.json"
   ],
   "compilerOptions": {
     "module": "node20",
