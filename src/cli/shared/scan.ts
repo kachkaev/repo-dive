@@ -737,9 +737,9 @@ export const runScan = Effect.fn("runScan")(function* ({
   // Collectors open the blob cache as they go. Closing it when the scan ends,
   // however it ends, keeps SQLite's write-ahead log from staying on disk.
   yield* Effect.addFinalizer(() =>
-    Effect.sync(() => {
+    Effect.try(() => {
       closeBlobCache(catalog.rootPath);
-    }),
+    }).pipe(Effect.ignore),
   );
   const summary = summarizeCommits(commits);
 

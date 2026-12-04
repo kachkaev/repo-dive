@@ -103,7 +103,8 @@ export const getBlobCache = (catalogPath: string): BlobCache => {
  * Closes the connection {@link getBlobCache} opened for a catalog, if any; the
  * next call opens a fresh one. Closing the last connection folds SQLite's
  * write-ahead log back into the cache file and deletes the `-wal` and `-shm`
- * files beside it, which a process that just exits leaves on disk.
+ * files beside it, which a process that ends through `process.exit` (as
+ * `runMain` does after a signal or a failure) leaves on disk.
  */
 export const closeBlobCache = (catalogPath: string): void => {
   const open = openCaches.get(catalogPath);

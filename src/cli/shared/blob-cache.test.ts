@@ -21,8 +21,8 @@ test("closeBlobCache folds the write-ahead log back into the cache file", () => 
     expect(getBlobCache(catalogPath).getMany("test", "v1", ["a"])).toEqual(
       new Map([["a", "1"]]),
     );
-    closeBlobCache(catalogPath);
   } finally {
+    closeBlobCache(catalogPath);
     rmSync(catalogPath, { force: true, recursive: true });
   }
 });
