@@ -13,6 +13,18 @@ export function BarList({
     href?: string | undefined;
     /** Per-item bar color (e.g. a contributor-kind color); wins over `color`. */
     color?: string | undefined;
+    /**
+     * Splits the bar into stacked parts, left to right, that sum to `value` —
+     * a rule's suppressions per linter. Wins over both colors.
+     */
+    segments?:
+      | Array<{
+          /** Stable, unique within its item. */
+          key: string;
+          value: number;
+          color: string;
+        }>
+      | undefined;
   }>;
   color?: string;
 }) {
@@ -48,13 +60,31 @@ export function BarList({
             )}
           </span>
           <span className="relative h-4 flex-1 rounded-xs bg-(--surface-2)">
+            {/* Each part grows from a zero basis in proportion to its value,
+                so the parts split the bar's width exactly; a 1px gap keeps two
+                neighbors apart when their colors sit close. */}
             <span
-              className="absolute inset-y-0 left-0 rounded-xs opacity-90"
+              className="absolute inset-y-0 left-0 flex gap-px overflow-hidden rounded-xs opacity-90"
               style={{
                 width: `${Math.max(0.5, (item.value / max) * 100)}%`,
-                background: item.color ?? barColor,
               }}
-            />
+            >
+              {(
+                item.segments ?? [
+                  {
+                    key: "value",
+                    value: item.value,
+                    color: item.color ?? barColor,
+                  },
+                ]
+              ).map((segment) => (
+                <span
+                  key={segment.key}
+                  className="basis-0"
+                  style={{ flexGrow: segment.value, background: segment.color }}
+                />
+              ))}
+            </span>
           </span>
           <span className="w-12 text-right text-xs font-medium tabular-nums">
             {formatCount(item.value)}

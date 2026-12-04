@@ -3,6 +3,7 @@ import { cachedBy } from "../shared/cached-by.ts";
 import { Section, type SectionHeading } from "../shared/primitives.ts";
 import { TimeSeriesChart } from "../time-stack-chart.ts";
 import { decimate } from "./shared/decimate.ts";
+import { linterColors } from "./shared/linters.ts";
 import type { ReportSection } from "./shared/report-section.ts";
 
 /** "a", "a and b", "a, b and c" — the subtitles' own style, no Oxford comma. */
@@ -39,7 +40,7 @@ const looseEndsSeries: Array<{
     key: "eslint disables",
     term: "eslint disables",
     note: "block disables count as one each",
-    color: "var(--series-6)",
+    color: linterColors.eslint,
     valueOf: (row) => row.eslintNextLine + row.eslintLine + row.eslintBlocks,
     ecosystemSpecific: true,
   },
@@ -47,9 +48,7 @@ const looseEndsSeries: Array<{
     key: "oxlint disables",
     term: "oxlint disables",
     note: "block disables count as one each",
-    // Not green: it would sit next to eslint's red, a pair red-green color
-    // blindness merges
-    color: "var(--series-5)",
+    color: linterColors.oxlint,
     valueOf: (row) =>
       (row.oxlintNextLine ?? 0) +
       (row.oxlintLine ?? 0) +

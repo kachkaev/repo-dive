@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 
-import type { ContributorKind, DashboardData } from "../data.ts";
+import type { ContributorKind, DashboardData, Linter } from "../data.ts";
 import {
   type CalendarKindFilter,
   CommitCalendar,
@@ -39,7 +39,12 @@ import {
   type HistoryRange,
   monthSpanOf,
 } from "./shared/history-range.ts";
-import { DataTable, Section, SectionSkeleton } from "./shared/primitives.tsx";
+import {
+  DataTable,
+  Legend,
+  Section,
+  SectionSkeleton,
+} from "./shared/primitives.tsx";
 import { PercentControl } from "./shared/segmented-control.tsx";
 import { shapeStacked } from "./shared/stacked-series.ts";
 import { StaleOverlay } from "./shared/stale-overlay.tsx";
@@ -86,6 +91,24 @@ const joinTerms = (terms: readonly string[]): string =>
  * so that line always draws: none found says something true about the repo
  * rather than about its stack.
  */
+/**
+ * Each linter's color, in legend order. The loose-ends lines and the
+ * most-suppressed rules' bars share it, so one linter reads the same in both
+ * charts. oxlint is not green: it would sit next to eslint's red, a pair
+ * red-green color blindness merges.
+ */
+const linterColors: Readonly<Record<Linter, string>> = {
+  eslint: "var(--series-6)",
+  oxlint: "var(--series-5)",
+};
+const linters: readonly Linter[] = ["eslint", "oxlint"];
+
+/**
+ * Rules in dashboard.json written before the per-linter split carry a total
+ * that may mix both linters, so their bars take a color neither one owns.
+ */
+const unsplitRuleColor = "var(--text-muted)";
+
 const looseEndsSeries: Array<{
   key: string;
   /** How the subtitle names the series, spelled out for the reader. */
@@ -100,7 +123,7 @@ const looseEndsSeries: Array<{
     key: "eslint disables",
     term: "eslint disables",
     note: "block disables count as one each",
-    color: "var(--series-6)",
+    color: linterColors.eslint,
     valueOf: (row) => row.eslintNextLine + row.eslintLine + row.eslintBlocks,
     ecosystemSpecific: true,
   },
@@ -108,9 +131,7 @@ const looseEndsSeries: Array<{
     key: "oxlint disables",
     term: "oxlint disables",
     note: "block disables count as one each",
-    // Not green: it would sit next to eslint's red, a pair red-green color
-    // blindness merges
-    color: "var(--series-5)",
+    color: linterColors.oxlint,
     valueOf: (row) =>
       (row.oxlintNextLine ?? 0) +
       (row.oxlintLine ?? 0) +
@@ -597,6 +618,12 @@ export function ReportSections({
     ...new Set(drawnLooseEnds.flatMap((series) => series.note ?? [])),
   ].join("; ");
 
+  // Only the linters some listed rule was silenced through, so a repo on
+  // eslint alone gets no oxlint swatch to look for
+  const suppressedRuleLinters = linters.filter((linter) =>
+    data.topRules.some((row) => (row.byLinter?.[linter] ?? 0) > 0),
+  );
+
   const dependenciesChart = shapeStacked(
     decimate(dependencies, 400).map((row) => ({
       date: row.date,
@@ -864,13 +891,34 @@ export function ReportSections({
           annotation={annotations?.["most-suppressed-eslint-rules"]}
         >
           <BarList
-            items={data.topRules.map((row) => ({
-              id: row.rule,
-              label: row.rule,
-              value: row.count,
-            }))}
-            color="var(--series-6)"
+            items={data.topRules.map((row) => {
+              const { byLinter } = row;
+              return {
+                id: row.rule,
+                label: row.rule,
+                value: row.count,
+                color: unsplitRuleColor,
+                segments: byLinter
+                  ? linters
+                      .filter((linter) => (byLinter[linter] ?? 0) > 0)
+                      .map((linter) => ({
+                        key: linter,
+                        value: byLinter[linter] ?? 0,
+                        color: linterColors[linter],
+                      }))
+                  : undefined,
+              };
+            })}
           />
+          {suppressedRuleLinters.length > 0 && (
+            <Legend
+              items={suppressedRuleLinters.map((linter) => ({
+                label: `${linter} disables`,
+                color: linterColors[linter],
+              }))}
+              marginClassName="mt-3"
+            />
+          )}
         </Section>
       )}
 

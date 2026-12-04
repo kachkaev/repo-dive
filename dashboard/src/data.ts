@@ -59,6 +59,9 @@ type FileTypesRow = {
   byLanguage?: Record<string, number>;
 };
 
+/** The linters whose suppression comments are counted, by comment prefix. */
+export type Linter = "eslint" | "oxlint";
+
 type DirectivesRow = {
   sha: string;
   date: SnapshotDate;
@@ -243,7 +246,16 @@ export type DashboardData = {
   fileTypes: FileTypesRow[];
   directives: DirectivesRow[];
   dependencies: DependenciesRow[];
-  topRules: Array<{ rule: string; count: number }>;
+  topRules: Array<{
+    rule: string;
+    count: number;
+    /**
+     * Each linter's share of `count`, keyed by the comment prefix the rule
+     * was silenced through; only linters with any are present. Optional:
+     * absent in dashboard.json written before the split landed.
+     */
+    byLinter?: Partial<Record<Linter, number>>;
+  }>;
   survival: SurvivalRow[];
   /**
    * File-grain survival samples from the `file-survival` collector. Optional:

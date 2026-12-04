@@ -140,6 +140,39 @@ const hasMetric = (commit: CommitFacts, metric: string): boolean =>
     .values()
     .some((facts) => facts.some((fact) => fact.metric === metric));
 
+/**
+ * The most-suppressed lint rules at one commit. A rule silenced through both
+ * linters' comments ranks by its total, and `byLinter` keeps each linter's
+ * share so the dashboard can paint it in that linter's color.
+ */
+const topRulesOf = (
+  commit: CommitFacts,
+): Array<{ rule: string; count: number; byLinter: Record<string, number> }> => {
+  const byRule = new Map<string, Record<string, number>>();
+  for (const facts of commit.factsByCollector.values()) {
+    for (const fact of facts) {
+      if (fact.metric !== "directives.lint" || fact.value === 0) {
+        continue;
+      }
+      const rule = fact.categories?.["rule"] ?? "(unknown)";
+      const linter = fact.categories?.["linter"] ?? "eslint";
+      const byLinter = byRule.get(rule) ?? {};
+      byLinter[linter] = (byLinter[linter] ?? 0) + fact.value;
+      byRule.set(rule, byLinter);
+    }
+  }
+  return byRule
+    .entries()
+    .map(([rule, byLinter]) => ({
+      rule,
+      count: Object.values(byLinter).reduce((sum, value) => sum + value, 0),
+      byLinter,
+    }))
+    .toArray()
+    .toSorted((left, right) => right.count - left.count)
+    .slice(0, 20);
+};
+
 /** Re-keys a numeric record, summing values whose new keys collide. */
 const sumByKey = (
   record: Record<string, number>,
@@ -376,15 +409,7 @@ const buildDashboardData = (
   const latestWithDirectives = commits.findLast((commit) =>
     hasMetric(commit, "directives.lint"),
   );
-  // Same-named rules suppressed through both linters' comments add up
-  const topRules = latestWithDirectives
-    ? Object.entries(
-        groupMetric(latestWithDirectives, "directives.lint", "rule"),
-      )
-        .toSorted(([, left], [, right]) => right - left)
-        .slice(0, 20)
-        .map(([rule, count]) => ({ rule, count }))
-    : [];
+  const topRules = latestWithDirectives ? topRulesOf(latestWithDirectives) : [];
 
   // Non-human contributors fold into one series per kind in the survival
   // charts: individual bots/agents rarely matter there, and grouping them
