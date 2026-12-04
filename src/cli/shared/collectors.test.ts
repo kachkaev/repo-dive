@@ -1,5 +1,5 @@
+import { expect, test } from "@effect/vitest";
 import { Effect } from "effect";
-import { expect, test } from "vitest";
 
 import { type Collector, collectorCacheKey } from "./collectors.ts";
 import type { ResolvedConfig } from "./config.ts";

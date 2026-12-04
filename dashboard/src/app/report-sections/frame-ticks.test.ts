@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { expect, it } from "@effect/vitest";
+import { afterEach, expect, it } from "@effect/vitest";
 import { Effect, Fiber, Stream } from "effect";
-import { afterEach, vi } from "vitest";
+import { vi } from "vitest";
 
 import { frameFallbackMs, frameTicks } from "./frame-ticks.ts";
 

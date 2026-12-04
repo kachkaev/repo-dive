@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "@effect/vitest";
 
 import {
   languageOfExtension,

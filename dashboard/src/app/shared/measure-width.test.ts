@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { expect, it } from "@effect/vitest";
+import { afterEach, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
-import { afterEach, vi } from "vitest";
+import { vi } from "vitest";
 
 import { eventually } from "./eventually.ts";
 import { MeasureWidth } from "./measure-width.ts";

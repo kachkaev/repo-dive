@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "@effect/vitest";
 
 import { deriveContributorKind } from "../config.ts";
 import { parseIdentity } from "./parse-identity.ts";

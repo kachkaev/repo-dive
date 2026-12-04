@@ -1,4 +1,5 @@
-import { expect, test, vi } from "vitest";
+import { expect, test } from "@effect/vitest";
+import { vi } from "vitest";
 
 import { cachedBy } from "./cached-by.ts";
 

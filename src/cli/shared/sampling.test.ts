@@ -1,5 +1,5 @@
+import { expect, test } from "@effect/vitest";
 import { Result } from "effect";
-import { expect, test } from "vitest";
 
 import {
   parseSamplingPolicy,

@@ -1,7 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 
-import { expect, test } from "vitest";
+import { expect, test } from "@effect/vitest";
 
 import { resolveConfig } from "../config.ts";
 import { inferAliases } from "./infer-aliases.ts";
