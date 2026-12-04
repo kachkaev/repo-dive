@@ -938,12 +938,18 @@ export function ReportSections({
           annotation={annotations?.["most-suppressed-eslint-rules"]}
         >
           <BarList
-            items={data.topRules.map((row) => ({
-              id: row.rule,
-              label: row.rule,
-              value: row.count,
-              segments: ruleSegmentsOf(row),
-            }))}
+            items={data.topRules.map((row) => {
+              const segments = ruleSegmentsOf(row);
+              return {
+                id: row.rule,
+                label: row.rule,
+                value: row.count,
+                // The whole split on the row too: a thin bar's parts make a
+                // small target to hover
+                title: `${row.rule}: ${segments.map((segment) => segment.title).join(", ")}`,
+                segments,
+              };
+            })}
           />
           {suppressedRuleLinters.length > 0 && (
             <Legend

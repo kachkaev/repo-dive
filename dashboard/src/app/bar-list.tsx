@@ -1,11 +1,12 @@
+import { cn } from "./shared/cn.ts";
 import { formatCount } from "./shared/format.ts";
 
 /**
  * A ranked list of labeled counts (top rules), read number first: each item is
  * its count, its label, and a thin bar beneath the label on a scale shared by
  * the whole list. Labels wrap rather than truncate, since a rule name cut short
- * can hide which plugin it belongs to. On wider screens the list flows into
- * two columns, down the first and then the second, so the ranking still reads
+ * can hide which plugin it belongs to. Past ten items, from medium screens
+ * up, the list flows into two columns, down the first and then the second, so the ranking still reads
  * top to bottom.
  */
 export function BarList({
@@ -18,6 +19,8 @@ export function BarList({
     label: string;
     value: number;
     href?: string | undefined;
+    /** The browser's own tooltip for the whole row, e.g. its split spelled out. */
+    title?: string | undefined;
     /** Per-item bar color (e.g. a contributor-kind color); wins over `color`. */
     color?: string | undefined;
     /**
@@ -46,20 +49,29 @@ export function BarList({
   // skill).
   const barColor = color ?? "var(--series-1)";
   const max = Math.max(...items.map((item) => item.value), 1);
+  // Every count gets the widest one's room and no more, so the counts line up
+  // without leaving a gutter wider than two digits need
+  const countWidth = `${Math.max(...items.map((item) => formatCount(item.value).length))}ch`;
 
   return (
-    <ul className="gap-x-10 sm:columns-2">
+    // A short list stays in one column: split in two, it would read as two
+    // lists
+    <ul className={cn(items.length > 10 && "md:columns-2 md:gap-x-8")}>
       {items.map((item) => (
-        // `py-1` rather than a margin, so a column break never strands a gap
-        // at the top of the second column
+        // Padding rather than margins keeps the spacing inside each item, so
+        // both columns start flush
         <li
           key={item.id}
-          className="grid break-inside-avoid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2.5 py-1"
+          title={item.title}
+          className="grid break-inside-avoid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 py-1.5"
         >
-          <span className="text-right text-sm font-medium tabular-nums">
+          <span
+            className="text-right text-sm font-medium tabular-nums"
+            style={{ width: countWidth }}
+          >
             {formatCount(item.value)}
           </span>
-          <span className="self-center font-mono text-xs wrap-anywhere text-(--text-secondary)">
+          <span className="font-mono text-xs wrap-anywhere text-(--text-secondary)">
             {item.href ? (
               <a
                 href={item.href}
@@ -73,7 +85,7 @@ export function BarList({
               item.label
             )}
           </span>
-          <span className="relative col-start-2 mt-1 h-1.5 rounded-xs bg-(--surface-2)">
+          <span className="relative col-start-2 mt-0.5 h-1.5 rounded-xs bg-(--surface-2)">
             {/* Each part grows from a zero basis in proportion to its value,
                 so the parts split the bar's width exactly; a 1px gap keeps two
                 neighbors apart when their colors sit close. */}
