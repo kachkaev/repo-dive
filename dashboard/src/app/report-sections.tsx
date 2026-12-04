@@ -78,6 +78,71 @@ const joinTerms = (terms: readonly string[]): string =>
     : `${terms.slice(0, -1).join(", ")} and ${terms.at(-1)}`;
 
 /**
+ * Each linter's color. The loose-ends lines and the most-suppressed rules'
+ * bars share it, so one linter reads the same in both charts. oxlint is not
+ * green: it would sit next to eslint's red, a pair red-green color blindness
+ * merges.
+ */
+const linterColors: Readonly<Record<Linter, string>> = {
+  eslint: "var(--series-6)",
+  oxlint: "var(--series-5)",
+};
+
+/** The linters in legend order, which is also the order of a bar's parts. */
+const linters: readonly Linter[] = ["eslint", "oxlint"];
+
+/**
+ * The color of suppressions no known linter accounts for: all of a rule's in
+ * dashboard.json written before the per-linter split, whose totals may mix
+ * both linters, and any share of a linter this dashboard does not know yet.
+ */
+const unsplitRuleColor = "var(--text-muted)";
+
+type RuleSegment = {
+  key: string;
+  value: number;
+  color: string;
+  title: string;
+};
+
+/**
+ * A rule's bar, split into its linters' parts left to right in legend order.
+ * Whatever no known linter accounts for comes last in a neutral color, so the
+ * parts always sum to the rule's total and no linter is credited with it.
+ */
+const ruleSegmentsOf = (
+  row: DashboardData["topRules"][number],
+): RuleSegment[] => {
+  const segments = linters.flatMap((linter): RuleSegment[] => {
+    const value = row.byLinter?.[linter] ?? 0;
+    return value > 0
+      ? [
+          {
+            key: linter,
+            value,
+            color: linterColors[linter],
+            title: `${formatCount(value)} ${linter} disables`,
+          },
+        ]
+      : [];
+  });
+  const rest =
+    row.count - segments.reduce((sum, segment) => sum + segment.value, 0);
+  if (rest > 0) {
+    segments.push({
+      key: "other",
+      value: rest,
+      color: unsplitRuleColor,
+      title:
+        segments.length > 0
+          ? `${formatCount(rest)} other disables`
+          : `${formatCount(rest)} disables`,
+    });
+  }
+  return segments;
+};
+
+/**
  * The "Loose ends" series, in reading order: how each is summed out of a
  * directives row, how the subtitle names it, and whether it can exist at all in
  * a tree outside the JS/TS ecosystem.
@@ -91,24 +156,6 @@ const joinTerms = (terms: readonly string[]): string =>
  * so that line always draws: none found says something true about the repo
  * rather than about its stack.
  */
-/**
- * Each linter's color, in legend order. The loose-ends lines and the
- * most-suppressed rules' bars share it, so one linter reads the same in both
- * charts. oxlint is not green: it would sit next to eslint's red, a pair
- * red-green color blindness merges.
- */
-const linterColors: Readonly<Record<Linter, string>> = {
-  eslint: "var(--series-6)",
-  oxlint: "var(--series-5)",
-};
-const linters: readonly Linter[] = ["eslint", "oxlint"];
-
-/**
- * Rules in dashboard.json written before the per-linter split carry a total
- * that may mix both linters, so their bars take a color neither one owns.
- */
-const unsplitRuleColor = "var(--text-muted)";
-
 const looseEndsSeries: Array<{
   key: string;
   /** How the subtitle names the series, spelled out for the reader. */
@@ -891,24 +938,12 @@ export function ReportSections({
           annotation={annotations?.["most-suppressed-eslint-rules"]}
         >
           <BarList
-            items={data.topRules.map((row) => {
-              const { byLinter } = row;
-              return {
-                id: row.rule,
-                label: row.rule,
-                value: row.count,
-                color: unsplitRuleColor,
-                segments: byLinter
-                  ? linters
-                      .filter((linter) => (byLinter[linter] ?? 0) > 0)
-                      .map((linter) => ({
-                        key: linter,
-                        value: byLinter[linter] ?? 0,
-                        color: linterColors[linter],
-                      }))
-                  : undefined,
-              };
-            })}
+            items={data.topRules.map((row) => ({
+              id: row.rule,
+              label: row.rule,
+              value: row.count,
+              segments: ruleSegmentsOf(row),
+            }))}
           />
           {suppressedRuleLinters.length > 0 && (
             <Legend

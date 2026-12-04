@@ -11,8 +11,8 @@ export type BarListItem = {
   /** Per-item bar color (e.g. a contributor-kind color); wins over `color`. */
   color?: string | undefined;
   /**
-   * Splits the bar into stacked parts, left to right, that sum to `value` —
-   * a rule's suppressions per linter. Wins over both colors.
+   * Splits the bar into stacked parts, left to right, that sum to `value`
+   * (e.g. a rule's suppressions per linter). Wins over both colors.
    */
   segments?: readonly BarListSegment[] | undefined;
 };
@@ -22,6 +22,8 @@ type BarListSegment = {
   key: string;
   value: number;
   color: string;
+  /** The browser's own tooltip for the part, e.g. its count spelled out. */
+  title?: string | undefined;
 };
 
 /**
@@ -99,18 +101,21 @@ export const BarList = <M>(
                   width: `${Math.max(0.5, (item.value / max) * 100)}%`,
                 })
                 .children(
-                  (
-                    item.segments ?? [
-                      {
-                        key: "value",
-                        value: item.value,
-                        color: item.color ?? barColor,
-                      },
-                    ]
+                  (item.segments?.length
+                    ? item.segments
+                    : [
+                        {
+                          key: "value",
+                          value: item.value,
+                          color: item.color ?? barColor,
+                          title: undefined,
+                        },
+                      ]
                   ).map((segment) =>
                     h.span
                       .key(segment.key)
                       .class("basis-0")
+                      .attr("title", segment.title)
                       .style({
                         flexGrow: String(segment.value),
                         background: segment.color,
