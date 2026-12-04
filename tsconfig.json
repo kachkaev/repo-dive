@@ -1,28 +1,13 @@
 {
   "extends": [
     "@tsconfig/node-ts/tsconfig.json",
-    "@tsconfig/strictest/tsconfig.json"
+    "@tsconfig/strictest/tsconfig.json",
+    "./tsconfig.effect.json"
   ],
   "compilerOptions": {
     "module": "node20",
     "target": "esnext",
-    "noEmit": true,
-    "plugins": [
-      {
-        // Effect's own diagnostics. `effect-tsgo tsc` (the `lint:tsc` script)
-        // reports them, and so does an editor running Effect's language
-        // service. Suggestions stay in the editor; warnings and errors fail
-        // the check.
-        "name": "@effect/language-service",
-        "includeSuggestionsInTsc": false,
-        "diagnosticSeverity": {
-          // effect/cli, effect/ui and the platform services are all marked
-          // unstable; using them is a choice, not a mistake.
-          "unstableApiUsage": "off",
-          "experimentalApiUsage": "off"
-        }
-      }
-    ]
+    "noEmit": true
   },
   "include": ["**/*.ts"],
   "exclude": ["node_modules", "dashboard"]

@@ -676,10 +676,12 @@ class ConfigImportError extends Data.TaggedError("ConfigImportError")<{
 
 /** `repo-dive.config.*` was imported but does not describe a valid config. */
 class InvalidConfigError extends Data.TaggedError("InvalidConfigError")<{
-  readonly cause: Error;
+  readonly cause: unknown;
 }> {
   override get message(): string {
-    return this.cause.message;
+    return this.cause instanceof Error
+      ? this.cause.message
+      : String(this.cause);
   }
 }
 
@@ -721,9 +723,6 @@ export const loadConfig = Effect.fn("loadConfig")(function* (
 
   return yield* Effect.try({
     try: () => resolveConfig(raw, repoRoot),
-    catch: (cause) =>
-      new InvalidConfigError({
-        cause: cause instanceof Error ? cause : new Error(String(cause)),
-      }),
+    catch: (cause) => new InvalidConfigError({ cause }),
   });
 });

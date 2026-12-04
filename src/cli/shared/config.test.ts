@@ -477,6 +477,37 @@ it.effect(
   },
 );
 
+const loadConfigFailureMessage = (configSource: string) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "repo-dive-cfg-"));
+  return Effect.gen(function* () {
+    writeFileSync(path.join(dir, "repo-dive.config.mjs"), configSource);
+    const error = yield* Effect.flip(loadConfig(dir));
+    return error.message;
+  }).pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        rmSync(dir, { force: true, recursive: true });
+      }),
+    ),
+  );
+};
+
+it.effect("loadConfig fails with the import error of a throwing config", () =>
+  Effect.gen(function* () {
+    expect(yield* loadConfigFailureMessage('throw new Error("boom");\n')).toBe(
+      "Failed to load repo-dive.config.mjs: boom",
+    );
+  }),
+);
+
+it.effect("loadConfig fails on a config without a default export", () =>
+  Effect.gen(function* () {
+    expect(yield* loadConfigFailureMessage("export const config = {};\n")).toBe(
+      "Invalid repo-dive config: repo-dive.config.mjs must `export default defineConfig(...)`.",
+    );
+  }),
+);
+
 test("prettifyAuthorEmail shortens GitHub noreply addresses", () => {
   expect(prettifyAuthorEmail("12345+alice@users.noreply.github.com")).toBe(
     "alice",
