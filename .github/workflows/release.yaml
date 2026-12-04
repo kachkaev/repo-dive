@@ -34,31 +34,41 @@ jobs:
         with:
           cache: true
 
-      - name: Verify build
-        run: pnpm build
-
-      - name: Verify lint
-        run: pnpm lint
-
-      - name: Verify bundled CLI
-        run: node dist/cli.js --help
-
-      - name: Verify tests
-        run: pnpm test
-
+      # A run publishes only once the Version packages pull request has
+      # merged: no changesets are pending and the version is not tagged yet.
+      # Any other run just opens or updates that pull request, so it skips the
+      # checks below, which CI runs on every push to main anyway.
+      #
       # npm scans a new version for malware for a few minutes before listing
       # it, so a run right after the one that published sees the version as
       # unpublished and fails with 409 Conflict on publishing it again. The
       # version's tag, which changesets pushes after publishing, does not lag.
-      # Drop this check once changesets handles the scan window:
+      # Drop the tag check once changesets handles the scan window:
       # https://github.com/changesets/changesets/issues/2195
-      - name: Check if the current version is already tagged
-        id: version-tag
+      - name: Check whether this run publishes
+        id: plan
         run: |
           version=$(node --print "require('./package.json').version")
-          if git rev-parse --quiet --verify "refs/tags/v$version" > /dev/null; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+          pending=$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md | wc -l)
+          if [ "$pending" -eq 0 ] && ! git rev-parse --quiet --verify "refs/tags/v$version" > /dev/null; then
+            echo "publishes=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Verify build
+        if: steps.plan.outputs.publishes == 'true'
+        run: pnpm build
+
+      - name: Verify lint
+        if: steps.plan.outputs.publishes == 'true'
+        run: pnpm lint
+
+      - name: Verify bundled CLI
+        if: steps.plan.outputs.publishes == 'true'
+        run: node dist/cli.js --help
+
+      - name: Verify tests
+        if: steps.plan.outputs.publishes == 'true'
+        run: pnpm test
 
       - name: Create release pull request or publish to npm
         id: changesets
@@ -67,7 +77,18 @@ jobs:
           pr-title: Version packages
           version-script: pnpm changesets:version
           # An empty script makes the action skip publishing
-          publish-script: ${{ steps.version-tag.outputs.exists != 'true' && 'pnpm changesets:publish' || '' }}
+          publish-script: ${{ steps.plan.outputs.publishes == 'true' && 'pnpm changesets:publish' || '' }}
+
+      - name: Check the Version packages pull request
+        # Like the release below, the pull request's pushes come from
+        # GITHUB_TOKEN and start no CI of their own, but workflow_dispatch is
+        # exempt from that rule, and its check runs land on the branch's head
+        # commit, where main's required "Run checks" looks for them
+        if: steps.changesets.outputs.pullRequestNumber != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run ci.yaml --ref changeset-release/${{ github.ref_name }}
 
       - name: Rebuild the example dashboards
         # The release the step above publishes is created with GITHUB_TOKEN, so

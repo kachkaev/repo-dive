@@ -7,6 +7,10 @@ on:
   pull_request:
     branches:
       - main
+  # The release workflow starts this on the Version packages branch: that pull
+  # request is opened with GITHUB_TOKEN, whose pushes start no workflow runs,
+  # and main requires "Run checks" before anything merges
+  workflow_dispatch:
 
 jobs:
   action-smoke-test:
