@@ -14,8 +14,8 @@ export function BarList({
     /** Per-item bar color (e.g. a contributor-kind color); wins over `color`. */
     color?: string | undefined;
     /**
-     * Splits the bar into stacked parts, left to right, that sum to `value` —
-     * a rule's suppressions per linter. Wins over both colors.
+     * Splits the bar into stacked parts, left to right, that sum to `value`
+     * (e.g. a rule's suppressions per linter). Wins over both colors.
      */
     segments?:
       | Array<{
@@ -23,6 +23,8 @@ export function BarList({
           key: string;
           value: number;
           color: string;
+          /** The browser's own tooltip for the part, e.g. its count spelled out. */
+          title?: string | undefined;
         }>
       | undefined;
   }>;
@@ -69,17 +71,20 @@ export function BarList({
                 width: `${Math.max(0.5, (item.value / max) * 100)}%`,
               }}
             >
-              {(
-                item.segments ?? [
-                  {
-                    key: "value",
-                    value: item.value,
-                    color: item.color ?? barColor,
-                  },
-                ]
+              {(item.segments?.length
+                ? item.segments
+                : [
+                    {
+                      key: "value",
+                      value: item.value,
+                      color: item.color ?? barColor,
+                      title: undefined,
+                    },
+                  ]
               ).map((segment) => (
                 <span
                   key={segment.key}
+                  title={segment.title}
                   className="basis-0"
                   style={{ flexGrow: segment.value, background: segment.color }}
                 />
