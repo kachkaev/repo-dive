@@ -20,7 +20,7 @@
 *.pem
 /repo-dive-*.tgz
 
-## Local dashboard data for `dev:dashboard-react` (copied from some repo's catalog)
+## Local dashboard data for `dev:dashboard` and `dev:dashboard-react` (copied from some repo's catalog)
 /dashboard-react/public/
 /dashboard/public/
 

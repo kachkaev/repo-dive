@@ -87,4 +87,4 @@ The `lucide` and `visx-*` marker classes the React dashboard's libraries render 
 ## Verifying
 
 `pnpm build:dashboard-react` runs React Compiler (production build only — the dev server does not); if a component misbehaves, check for a silent bail with the logger recipe in [editing-react](../editing-react/SKILL.md).
-To eyeball changes, serve a built dashboard against any indexed repo (`node dist/cli.js dashboard --repo <path>`), or copy a `dashboard.json` into `dashboard-react/public/` and run `pnpm dev:dashboard-react`.
+To eyeball changes, serve a built dashboard against any indexed repo (`node dist/cli.js dashboard --repo <path>`), or copy a `dashboard.json` into `dashboard/public/` or `dashboard-react/public/` and run `pnpm dev:dashboard` or `pnpm dev:dashboard-react`.
