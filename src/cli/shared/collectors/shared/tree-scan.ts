@@ -134,24 +134,33 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   const memo = memoFor(`${collectorName}:${cacheKey}`);
   const emptyJson =
     emptyResult === undefined ? undefined : JSON.stringify(emptyResult);
+
+  // This call's results by blob sha, apart from the shared memo: a commit
+  // scanned concurrently may clear the memo while this one waits on git.
+  const found = new Map<string, unknown>();
   const remember = (blobSha: string, raw: string, parsed: () => unknown) => {
-    memo.set(blobSha, raw === emptyJson ? emptyMarker : parsed());
+    const result = raw === emptyJson ? emptyMarker : parsed();
+    found.set(blobSha, result);
+    memo.set(blobSha, result);
   };
 
-  const unseenShas = [
-    ...new Set(
-      blobs.map((blob) => blob.blobSha).filter((blobSha) => !memo.has(blobSha)),
-    ),
-  ];
+  const unseenShas = new Set<string>();
+  for (const { blobSha } of blobs) {
+    if (memo.has(blobSha)) {
+      found.set(blobSha, memo.get(blobSha));
+    } else {
+      unseenShas.add(blobSha);
+    }
+  }
 
   // Second level: the on-disk cache survives across runs.
-  const cachedRaw = cache.getMany(collectorName, cacheKey, unseenShas);
+  const cachedRaw = cache.getMany(collectorName, cacheKey, [...unseenShas]);
   for (const [blobSha, raw] of cachedRaw) {
     remember(blobSha, raw, (): unknown => JSON.parse(raw));
   }
 
   // Third level: read and scan blobs nobody has ever seen.
-  const missing = unseenShas.filter((blobSha) => !cachedRaw.has(blobSha));
+  const missing = [...unseenShas].filter((blobSha) => !cachedRaw.has(blobSha));
   if (missing.length > 0) {
     const contents = yield* fetchBlobContents(repoRoot, missing);
     const fresh = new Map<string, string>();
@@ -166,11 +175,12 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
 
   const results: Array<{ filePath: string; result: unknown }> = [];
   for (const blob of blobs) {
-    const result = memo.get(blob.blobSha);
-    if (
-      result !== emptyMarker &&
-      (result !== undefined || memo.has(blob.blobSha))
-    ) {
+    // A blob `cat-file` did not return has no entry and is left out.
+    if (!found.has(blob.blobSha)) {
+      continue;
+    }
+    const result = found.get(blob.blobSha);
+    if (result !== emptyMarker) {
       results.push({ filePath: blob.filePath, result });
     }
   }

@@ -14,6 +14,15 @@ type TodoCommentsOutput = {
   readonly byMarker: Record<string, number>;
 };
 
+/**
+ * What {@link scanFileForTodos} returns for a file without markers, key order
+ * included: the tree scanner compares the two as JSON to skip such files.
+ */
+export const emptyTodos = (): TodoCommentsOutput => ({
+  total: 0,
+  byMarker: {},
+});
+
 /** Scans one file's content; results are cached per blob by the tree scanner. */
 export const scanFileForTodos = (content: string): TodoCommentsOutput => {
   const byMarker: Record<string, number> = {};
@@ -69,7 +78,7 @@ export const todoCommentsCollector: Collector = {
       cacheKey,
       isSourceFile,
       scanContent: scanFileForTodos,
-      emptyResult: { total: 0, byMarker: {} },
+      emptyResult: emptyTodos(),
     }).pipe(
       Effect.map((files) => mergeTodos(files.map((file) => file.result))),
     ),
