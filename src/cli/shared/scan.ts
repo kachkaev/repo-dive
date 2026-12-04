@@ -8,9 +8,11 @@ import {
   Effect,
   type PlatformError,
   Ref,
+  type Scope,
 } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
+import { closeBlobCache } from "./blob-cache.ts";
 import {
   type Catalog,
   confirmSourceRules,
@@ -705,7 +707,11 @@ export const runScan = Effect.fn("runScan")(function* ({
   readonly maxCommits?: number | undefined;
   readonly sample?: string | undefined;
   readonly force?: boolean | undefined;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+> {
   const collectors = yield* Effect.fromResult(
     resolveCollectors(collectorNames),
   );
@@ -728,6 +734,13 @@ export const runScan = Effect.fn("runScan")(function* ({
     repoRoot,
     catalogPath: config.catalogPath,
   });
+  // Collectors open the blob cache as they go. Closing it when the scan ends,
+  // however it ends, keeps SQLite's write-ahead log from staying on disk.
+  yield* Effect.addFinalizer(() =>
+    Effect.try(() => {
+      closeBlobCache(catalog.rootPath);
+    }).pipe(Effect.ignore),
+  );
   const summary = summarizeCommits(commits);
 
   const cacheKeys = new Map(
@@ -983,4 +996,4 @@ export const runScan = Effect.fn("runScan")(function* ({
   }
 
   yield* warnAboutIgnoreFiles({ repoRoot, config });
-});
+}, Effect.scoped);
