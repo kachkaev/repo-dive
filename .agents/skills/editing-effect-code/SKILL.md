@@ -1,6 +1,6 @@
 ---
 name: editing-effect-code
-description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — Schema.TaggedError errors with a message getter, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
+description: 'Effect v4 conventions for this repo''s CLI code: start from the version-matched agent guide Effect ships in node_modules/effect/AGENTS.md, then apply this repo''s rules and deliberate departures from it — errors as Schema.TaggedError with the message computed in a getter, layers provided only at the entrypoint, Result for fallible sync parsers, no shared mutation under concurrency, Clock/DateTime for time, exit-code-aware child processes, CLI flag quirks. Use when writing or reviewing any code that imports from "effect".'
 license: MIT
 metadata:
   author: kachkaev
@@ -60,7 +60,7 @@ These are deliberate — don't "fix" them:
 
 ## Errors
 
-Define errors with `Schema.TaggedError`, as `AGENTS.md` does (`preferSchemaTaggedError` flags `Data.TaggedError`), and compute the human message in a getter:
+Define errors with `Schema.TaggedError`, as `AGENTS.md` does (`preferSchemaTaggedError` flags `Data.TaggedError`), and compute the human message in a getter rather than storing it in a `message` field:
 
 ```ts
 class GitCommandError extends Schema.TaggedError<GitCommandError>()(
@@ -77,14 +77,14 @@ class GitCommandError extends Schema.TaggedError<GitCommandError>()(
 }
 ```
 
-- A wrapped error goes in `cause: Schema.Defect()`, which types it as `unknown`; [`causeMessage`](../../../src/cli/shared/cause-message.ts) reads its message for the getter.
-- Don't name a field `name`: it shadows the error's own `name`, so logs show the field instead of the error type.
-
 - **Keep typed unions in the error channel.**
   Never collapse to `Error` via `mapError(toError)`-style helpers; a union like `GitCommandError | PlatformError.PlatformError` still extends `Error`, so wider annotations downstream keep compiling.
 - **Match on `_tag`, not `instanceof`** — `Effect.catchIf((e) => e._tag === "..." && ..., ...)` for conditional recovery (non-matches re-fail with the original cause preserved).
 - **Wrap, don't stringify.**
-  When wrapping a child error, carry it in a `cause` field and compute the display string in `get message()` — never bake `error.message` into a new error's string.
+  When wrapping a child error, carry it in `cause: Schema.Defect()` (typed `unknown`) and compute the display string in `get message()`, reading it with [`causeMessage`](../../../src/cli/shared/cause-message.ts) — never bake `error.message` into a new error's string.
+- **Make no field narrower than the values passed to it.**
+  The constructor validates its fields and throws on a mismatch (`Schema.Int` rejects `1.5` and `NaN`), so an unpredictable value goes in `Schema.Defect()` or `Schema.Unknown`.
+- **Don't name a field `name`**: it shadows the error's own `name`, so logs show the field instead of the error type.
 - `Effect.try` / `Effect.tryPromise`: use the single-argument form (failures become tagged `Cause.UnknownError`) when the failure has no domain meaning; use `{ try, catch: (cause) => new SomeTaggedError({ cause }) }` when it does.
   No `toError` helpers.
 - A missing binary spawns as `PlatformError` with `reason._tag === "NotFound"` — match that, not `message.includes("ENOENT")`.
