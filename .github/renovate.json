@@ -9,7 +9,7 @@
       "matchPackageNames": ["effect", "@effect/**", "!@effect/tsgo"]
     },
     {
-      "description": "Upgrade @effect/tsgo together with the TypeScript it patches. It ships Effect-patched builds of specific TypeScript versions, released from Effect-TS/tsgo rather than the Effect monorepo, and `effect-tsgo tsc` silently falls back to its latest supported build when the installed `@typescript/native` is not one of them. Grouping them keeps `lint:tsc` on the same compiler as the rest of the repo.",
+      "description": "Upgrade @effect/tsgo together with the TypeScript it patches. It ships Effect-patched builds of specific TypeScript versions, released from Effect-TS/tsgo rather than the Effect monorepo, and `effect-tsgo tsc` silently falls back to its latest supported build when the installed `@typescript/native` is not one of them. Grouping them makes the two upgrades land together; it cannot help when a TypeScript release has no @effect/tsgo build yet.",
       "groupName": "TypeScript native and @effect/tsgo",
       "matchManagers": ["npm"],
       "matchDepNames": ["@typescript/native", "@effect/tsgo"]
