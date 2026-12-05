@@ -4,7 +4,7 @@ import { DateTime, Effect, FileSystem, Predicate, Schema } from "effect";
 
 import type { Collector } from "./collectors.ts";
 import { defaultCatalogDirName } from "./config.ts";
-import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
+import { parseJsonOrUndefined, UnknownFromJson } from "./unknown-from-json.ts";
 
 /** Catalog folder used before the tool was renamed from repo-insighter in 0.4.0. */
 const legacyCatalogDirName = ".repo-insighter";
@@ -106,7 +106,7 @@ const readJsonIfExists = Effect.fnUntraced(function* (filePath: string) {
   const raw = yield* readTextIfExists(filePath);
   return raw === undefined
     ? undefined
-    : yield* Effect.try((): unknown => JSON.parse(raw));
+    : yield* Schema.decodeUnknownEffect(UnknownFromJson)(raw);
 });
 
 /**

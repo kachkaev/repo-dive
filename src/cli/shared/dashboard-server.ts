@@ -8,6 +8,7 @@ import {
   Effect,
   FiberSet,
   FileSystem,
+  Option,
   type PlatformError,
   Schema,
   type Scope,
@@ -17,6 +18,7 @@ import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
 import type { DashboardUi } from "./dashboard-ui-flag.ts";
+import { pathExists } from "./path-exists.ts";
 import { resolveRepoRoot } from "./scan.ts";
 
 export class DashboardUnavailableError extends Schema.TaggedError<DashboardUnavailableError>()(
@@ -70,7 +72,6 @@ export const resolveAssetsDir = Effect.fnUntraced(function* (
   PlatformError.PlatformError,
   FileSystem.FileSystem
 > {
-  const fs = yield* FileSystem.FileSystem;
   const dirName = assetsDirNames[ui];
   // The folder name is joined outside `new URL(…, import.meta.url)` on
   // purpose: Vite rewrites a template literal there into a glob over the
@@ -86,7 +87,7 @@ export const resolveAssetsDir = Effect.fnUntraced(function* (
     ),
   ];
   for (const candidate of candidates) {
-    if (yield* fs.exists(path.join(candidate, "index.html"))) {
+    if (yield* pathExists(path.join(candidate, "index.html"))) {
       return candidate;
     }
   }
@@ -144,7 +145,7 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
   const config = yield* loadConfig(repoRoot);
   const dataPath = path.join(config.catalogPath, "index", "dashboard.json");
   const fs = yield* FileSystem.FileSystem;
-  if (!(yield* fs.exists(dataPath))) {
+  if (!(yield* pathExists(dataPath))) {
     return yield* new DashboardUnavailableError({
       reason: `No dashboard data at ${dataPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
     });
@@ -155,13 +156,19 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
     return yield* assetsUnavailableError(ui);
   }
 
-  /** What a request gets: its file's type and contents. */
+  /** What a request gets: its status, its file's type and its contents. */
   const resolveResponse = Effect.fnUntraced(function* (requestUrl: string) {
-    const requestPath = (yield* Effect.try(
-      () => new URL(requestUrl, "http://localhost"),
-    )).pathname;
-    if (requestPath === "/dashboard.json") {
+    const url = URL.parse(requestUrl, "http://localhost");
+    if (url === null) {
       return {
+        status: 400,
+        headers: { "content-type": "text/plain" },
+        body: `Bad request URL: ${requestUrl}`,
+      };
+    }
+    if (url.pathname === "/dashboard.json") {
+      return {
+        status: 200,
         headers: {
           "content-type": "application/json",
           "cache-control": "no-store",
@@ -170,16 +177,19 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
       };
     }
 
-    const relativePath = requestPath === "/" ? "index.html" : requestPath;
+    const relativePath = url.pathname === "/" ? "index.html" : url.pathname;
     const filePath = path.join(assetsDir, relativePath);
-    // Keep requests inside the assets dir; anything else, including a path
-    // that runs through a file, gets the app shell.
+    // Keep requests inside the assets dir and on files; anything else, a
+    // folder or a path that runs through a file included, gets the app shell.
+    const info = yield* fs.stat(filePath).pipe(Effect.option);
     const safePath =
       filePath.startsWith(assetsDir) &&
-      (yield* fs.exists(filePath).pipe(Effect.orElseSucceed(() => false)))
+      Option.isSome(info) &&
+      info.value.type === "File"
         ? filePath
         : path.join(assetsDir, "index.html");
     return {
+      status: 200,
       headers: {
         "content-type":
           mimeTypes[path.extname(safePath)] ?? "application/octet-stream",
@@ -195,18 +205,24 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
     runFork(
       resolveResponse(request.url ?? "/").pipe(
         Effect.matchCause({
-          onSuccess: ({ headers, body }) => {
-            response.writeHead(200, headers);
+          onSuccess: ({ status, headers, body }) => {
+            response.writeHead(status, headers);
             response.end(body);
           },
           onFailure: (cause) => {
             response.writeHead(500, { "content-type": "text/plain" });
-            response.end(Cause.pretty(cause));
+            response.end(causeMessage(Cause.squash(cause)));
           },
         }),
       ),
     );
   });
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      server.closeAllConnections();
+      server.close();
+    }),
+  );
 
   // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- the callback effect genuinely succeeds with no value
   yield* Effect.callback<void, ServerListenError>((resume) => {

@@ -23,8 +23,15 @@
           "effectFnOpportunity": "error",
           // Errors are Schema.TaggedError, as in Effect's own guide.
           "preferSchemaTaggedError": "warning",
-          // Reading the clock inside an effect goes through Clock/DateTime.
-          "globalDateInEffect": "warning"
+          // Inside an effect, the clock, randomness, configuration and output
+          // go through Effect's services (Clock/DateTime, Random, Config,
+          // Console), and errors are tagged rather than plain Error classes.
+          "globalDateInEffect": "warning",
+          "globalRandomInEffect": "warning",
+          "cryptoRandomUUIDInEffect": "warning",
+          "processEnvInEffect": "warning",
+          "globalConsoleInEffect": "warning",
+          "extendsNativeError": "warning"
         },
         "overrides": [
           {

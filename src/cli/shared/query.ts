@@ -1,11 +1,12 @@
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { Console, Effect, FileSystem, Schema } from "effect";
+import { Console, Effect, type FileSystem, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
+import { pathExists } from "./path-exists.ts";
 import { resolveRepoRoot } from "./scan.ts";
 
 /**
@@ -109,9 +110,8 @@ export const query = Effect.fnUntraced(function* (
   sql: string,
   maxRows?: number,
 ): Effect.fn.Return<QueryResult, QueryError, FileSystem.FileSystem> {
-  const fs = yield* FileSystem.FileSystem;
   const dbPath = metricsCubePath(catalogPath);
-  if (!(yield* fs.exists(dbPath).pipe(Effect.orElseSucceed(() => false)))) {
+  if (!(yield* pathExists(dbPath))) {
     return yield* new QueryError({
       reason: `No metrics cube at ${dbPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
     });

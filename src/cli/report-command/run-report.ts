@@ -11,6 +11,7 @@ import {
   resolveAssetsDir,
 } from "../shared/dashboard-server.ts";
 import type { DashboardUi } from "../shared/dashboard-ui-flag.ts";
+import { pathExists } from "../shared/path-exists.ts";
 import { resolveRepoRoot } from "../shared/scan.ts";
 
 /**
@@ -37,7 +38,7 @@ export const runReport = Effect.fn("runReport")(function* ({
   const { catalogPath } = yield* loadConfig(repoRoot);
   const dataPath = path.join(catalogPath, "index", "dashboard.json");
   const fs = yield* FileSystem.FileSystem;
-  if (!(yield* fs.exists(dataPath))) {
+  if (!(yield* pathExists(dataPath))) {
     return yield* new DashboardUnavailableError({
       reason: `No dashboard data at ${dataPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
     });

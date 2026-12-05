@@ -84,7 +84,7 @@ const restrictedPathsForVitest: readonly RestrictedImportPath[] = [
 ];
 
 const messageForNodeFs =
-  "Use FileSystem from effect, which fails with a typed PlatformError naming the path. Synchronous code with no Effect to run in (the SQLite blob cache) may disable this with a reason.";
+  "Use FileSystem from effect, which fails with a typed PlatformError naming the path. A module that must stay synchronous (the SQLite blob cache) may disable this with a reason.";
 
 const restrictedPathsForNodeFs = [
   "node:fs",

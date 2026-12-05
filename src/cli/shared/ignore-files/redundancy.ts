@@ -1,6 +1,8 @@
 import path from "node:path";
 
-import { Effect, FileSystem, Predicate } from "effect";
+import { Effect, FileSystem, Predicate, Schema } from "effect";
+
+import { UnknownFromJson } from "../unknown-from-json.ts";
 
 /**
  * Not every ignore file at the root wants the catalog spelled out in it. Some
@@ -27,7 +29,7 @@ const readManifest = Effect.fnUntraced(
   ): Effect.fn.Return<Record<string, unknown>, Error, FileSystem.FileSystem> {
     const fs = yield* FileSystem.FileSystem;
     const text = yield* fs.readFileString(path.join(repoRoot, "package.json"));
-    const parsed = yield* Effect.try((): unknown => JSON.parse(text));
+    const parsed = yield* Schema.decodeUnknownEffect(UnknownFromJson)(text);
     return Predicate.isObject(parsed) ? parsed : {};
   },
   Effect.orElseSucceed((): Record<string, unknown> => ({})),

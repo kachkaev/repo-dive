@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import {
   Effect,
-  FileSystem,
+  type FileSystem,
   type PlatformError,
   Predicate,
   Schema,
@@ -25,6 +25,7 @@ import {
   createFilePurposes,
   type FilePurposes,
 } from "./file-purposes.ts";
+import { pathExists } from "./path-exists.ts";
 
 /** "12345+alice@users.noreply.github.com" → "alice"; other emails unchanged. */
 export const prettifyAuthorEmail = (email: string): string => {
@@ -599,10 +600,9 @@ export const resolveConfig = (
 };
 
 const firstExistingConfigPath = Effect.fnUntraced(function* (repoRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
   for (const fileName of configFileNames) {
     const candidate = path.join(repoRoot, fileName);
-    if (yield* fs.exists(candidate)) {
+    if (yield* pathExists(candidate)) {
       return candidate;
     }
   }

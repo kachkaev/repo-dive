@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { Console, Effect, FileSystem } from "effect";
+import { Console, Effect, type FileSystem } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import {
@@ -15,6 +15,7 @@ import {
 } from "../shared/collectors.ts";
 import { loadConfig } from "../shared/config.ts";
 import { warnAboutIgnoreFiles } from "../shared/ignore-files.ts";
+import { pathExists } from "../shared/path-exists.ts";
 import { sampleCommits, samplingLabel } from "../shared/sampling.ts";
 import {
   listCommits,
@@ -37,9 +38,8 @@ export const runStatus = Effect.fn("runStatus")(function* ({
   const lineages = yield* listLineages(repoRoot);
   const config = yield* loadConfig(repoRoot);
   const catalogPath = config.catalogPath;
-  const fs = yield* FileSystem.FileSystem;
 
-  if (!(yield* fs.exists(path.join(catalogPath, "catalog.json")))) {
+  if (!(yield* pathExists(path.join(catalogPath, "catalog.json")))) {
     const legacyRootPath = yield* findLegacyCatalog(repoRoot);
     yield* Console.log(
       [

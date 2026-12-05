@@ -86,9 +86,9 @@ class ReportedCliFailure extends Schema.TaggedError<ReportedCliFailure>()(
 /**
  * The one line a domain failure prints as. `Effect.try` / `Effect.tryPromise`
  * failures only say "An error occurred in Effect.tryPromise", and a file-system
- * failure Effect has no specific reason for only says `Unknown` or
- * `BadResource` (a full disk, a name too long), so the error they wrap is what
- * tells the user what went wrong.
+ * failure with a vague reason only says `Unknown` (a full disk, a name too
+ * long) or `BadResource` (a folder where a file was expected), so the error
+ * they wrap is what tells the user what went wrong.
  */
 const describeFailure = (error: unknown): string => {
   if (!(error instanceof Error)) {

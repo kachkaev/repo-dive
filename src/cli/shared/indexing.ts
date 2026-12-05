@@ -1,7 +1,7 @@
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { Console, Effect, FileSystem, Schema } from "effect";
+import { Console, DateTime, Effect, FileSystem, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import type { ContributorKind } from "../../config.ts";
@@ -25,8 +25,8 @@ import { parseIdentity } from "./indexing/parse-identity.ts";
 import { readMailmap } from "./indexing/read-mailmap.ts";
 import { readRemoteUrl } from "./indexing/remote.ts";
 import { languageOfExtension } from "./languages.ts";
-import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
 import { listCommits, listLineages, resolveRepoRoot } from "./scan.ts";
+import { parseJsonOrUndefined } from "./unknown-from-json.ts";
 
 class NoCollectedCommitsError extends Schema.TaggedError<NoCollectedCommitsError>()(
   "NoCollectedCommitsError",
@@ -247,6 +247,8 @@ const buildDashboardData = (
    * sum of parallel lineages — see `compose-lineage-series.ts`.
    */
   lineageOf: (sha: string) => { index: number; endsAtMs: number } | undefined,
+  /** When the index was built, as an ISO timestamp. */
+  generatedAt: string,
 ) => {
   // Every identity resolves through here, so the alias groups the history
   // spells out on its own reach every chart alike — see `infer-aliases.ts`.
@@ -648,7 +650,7 @@ const buildDashboardData = (
     .toArray();
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     config: {
       contributors: { maxInCharts: config.maxInCharts },
       charts: {
@@ -923,6 +925,7 @@ export const runIndex = Effect.fn("runIndex")(function* ({
     config,
     remoteUrl,
     (sha) => lineageBySha.get(sha),
+    DateTime.formatIso(yield* DateTime.now),
   );
   const dashboardPath = path.join(indexDir, "dashboard.json");
   yield* fs.writeFileString(dashboardPath, JSON.stringify(dashboardData));
