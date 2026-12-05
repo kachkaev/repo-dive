@@ -1,18 +1,19 @@
-import http from "node:http";
+import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { NodeHttpPlatform, NodeHttpServer } from "@effect/platform-node";
 import {
-  Cause,
   Console,
   Effect,
-  FiberSet,
-  FileSystem,
-  Option,
+  type FileSystem,
+  Layer,
+  type Path,
   type PlatformError,
   Schema,
   type Scope,
 } from "effect";
+import { HttpRouter, HttpServerResponse, HttpStaticServer } from "effect/http";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 
 import { causeMessage } from "./cause-message.ts";
@@ -43,16 +44,6 @@ class ServerListenError extends Schema.TaggedError<ServerListenError>()(
     return `Unable to listen on port ${this.port}: ${causeMessage(this.cause)}`;
   }
 }
-
-const mimeTypes: Record<string, string> = {
-  ".css": "text/css",
-  ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".js": "text/javascript",
-  ".json": "application/json",
-  ".map": "application/json",
-  ".svg": "image/svg+xml",
-};
 
 /** The build of each dashboard implementation, as a folder of dist/. */
 const assetsDirNames: Record<DashboardUi, string> = {
@@ -135,12 +126,14 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
 }): Effect.fn.Return<
   void,
   Error,
-  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Scope.Scope
+  | ChildProcessSpawner.ChildProcessSpawner
+  | FileSystem.FileSystem
+  | Path.Path
+  | Scope.Scope
 > {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const config = yield* loadConfig(repoRoot);
   const dataPath = path.join(config.catalogPath, "index", "dashboard.json");
-  const fs = yield* FileSystem.FileSystem;
   if (!(yield* pathExists(dataPath))) {
     return yield* new DashboardUnavailableError({
       reason: `No dashboard data at ${dataPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
@@ -152,83 +145,30 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
     return yield* assetsUnavailableError(ui);
   }
 
-  /** What a request gets: its status, its file's type and its contents. */
-  const resolveResponse = Effect.fnUntraced(function* (requestUrl: string) {
-    const url = URL.parse(requestUrl, "http://localhost");
-    if (url === null) {
-      return {
-        status: 400,
-        headers: { "content-type": "text/plain" },
-        body: `Bad request URL: ${requestUrl}`,
-      };
-    }
-    if (url.pathname === "/dashboard.json") {
-      return {
-        status: 200,
-        headers: {
-          "content-type": "application/json",
-          "cache-control": "no-store",
-        },
-        body: yield* fs.readFile(dataPath),
-      };
-    }
-
-    const relativePath = url.pathname === "/" ? "index.html" : url.pathname;
-    const filePath = path.join(assetsDir, relativePath);
-    // Keep requests inside the assets dir and on files; anything else, a
-    // folder or a path that runs through a file included, gets the app shell.
-    const info = yield* fs.stat(filePath).pipe(Effect.option);
-    const safePath =
-      filePath.startsWith(assetsDir) &&
-      Option.isSome(info) &&
-      info.value.type === "File"
-        ? filePath
-        : path.join(assetsDir, "index.html");
-    return {
-      status: 200,
-      headers: {
-        "content-type":
-          mimeTypes[path.extname(safePath)] ?? "application/octet-stream",
-      },
-      body: yield* fs.readFile(safePath),
-    };
-  });
-
-  // Node calls the request handler outside any fiber, so each request runs
-  // as a fiber of its own, interrupted when the server's scope closes.
-  const runFork = yield* FiberSet.makeRuntime();
-  const server = http.createServer((request, response) => {
-    runFork(
-      resolveResponse(request.url ?? "/").pipe(
-        Effect.matchCause({
-          onSuccess: ({ status, headers, body }) => {
-            response.writeHead(status, headers);
-            response.end(body);
-          },
-          onFailure: (cause) => {
-            response.writeHead(500, { "content-type": "text/plain" });
-            response.end(causeMessage(Cause.squash(cause)));
-          },
-        }),
-      ),
-    );
-  });
-  yield* Effect.addFinalizer(() =>
-    Effect.sync(() => {
-      server.closeAllConnections();
-      server.close();
-    }),
+  const routes = Layer.mergeAll(
+    // Read on every request, so a re-index shows up on reload.
+    HttpRouter.add(
+      "GET",
+      "/dashboard.json",
+      HttpServerResponse.file(dataPath, {
+        headers: { "cache-control": "no-store" },
+      }),
+    ),
+    HttpStaticServer.layer({ root: assetsDir, spa: true }),
   );
-
-  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- the callback effect genuinely succeeds with no value
-  yield* Effect.callback<void, ServerListenError>((resume) => {
-    server.on("error", (error) => {
-      resume(Effect.fail(new ServerListenError({ port, cause: error })));
-    });
-    server.listen(port, () => {
-      resume(Effect.void);
-    });
-  });
+  yield* HttpRouter.serve(routes, {
+    disableLogger: true,
+    disableListenLog: true,
+  }).pipe(
+    Layer.provide([
+      NodeHttpServer.layerServer(createServer, { port }),
+      NodeHttpPlatform.layer,
+    ]),
+    Layer.build,
+    Effect.catchTag("ServeError", (error) =>
+      Effect.fail(new ServerListenError({ port, cause: error.cause })),
+    ),
+  );
 
   const url = `http://localhost:${port}`;
   yield* Console.log(

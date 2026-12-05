@@ -40,7 +40,7 @@ They cover what `AGENTS.md` asks for and more: floating effects, a missing `retu
 Like Effect's own repository, it makes `effectFnOpportunity` an error, turns the unstable-API warnings off (`effect/cli`, `effect/ui` and the platform services are all unstable) and leaves suggestions out of the check.
 Unlike it, `globalErrorInEffectFailure` stays on, `preferSchemaTaggedError` warns (see [Errors](#errors)), `asyncFunction` warns in the CLI's own code (see [Files](#files)) and warnings fail the check, as ESLint's do here.
 It also turns on, as guardrails, the Effect-native rules the code already follows: inside an effect, the clock, randomness, `process.env` and `console` go through Effect (`globalDateInEffect` and its siblings) and promises are not raced or fanned out by hand; anywhere, no `console`, `crypto.randomUUID`, throwing `Schema.decode*Sync` or `instanceof` on schemas, and errors are tagged (`extendsNativeError`); `globalTimersInEffect` and `globalFetchInEffect` apply to the CLI's own code.
-The rest of the Effect-native rules (`globalDate`, `globalJson`, `nodeBuiltinImport`, …) stay off, as upstream ships them: they would flag pure date maths and plain JSON handling, `node:path` and `node:crypto`, which have no synchronous Effect counterparts, and `node:http`, which the dashboard server keeps until it moves to `HttpStaticServer`.
+The rest of the Effect-native rules (`globalDate`, `globalJson`, `nodeBuiltinImport`, …) stay off, as upstream ships them: they would flag pure date maths and plain JSON handling, `node:path` and `node:crypto`, which have no synchronous Effect counterparts, and `node:http`, whose `createServer` is what `NodeHttpServer` takes to build the dashboard server (the rule would point at `HttpClient` there).
 
 Fix what it reports.
 Where a rule misreads deliberate code, disable it for that line with a reason:
@@ -170,7 +170,8 @@ Its failures are a typed `PlatformError` that names the reason and the path (`No
 - Parse JSON text with `Schema` ([`UnknownFromJson`](../../../src/cli/shared/unknown-from-json.ts) when nothing more is known about it, since Effect keeps its own copy internal), not `JSON.parse` in `Effect.try`.
 - `node:path` stays: Effect's `Path` is a service, so pure helpers that join paths would have to become effects to use it.
 - Compose effects rather than `async` functions (`asyncFunction` warns in `src/` outside tests); an unavoidable promise, such as a dynamic `import()`, goes in `Effect.tryPromise`.
-- Code that Node calls outside any fiber, such as the dashboard server's request handler, runs its effect through `yield* FiberSet.makeRuntime()` from the surrounding scoped effect, so those fibers are interrupted when it ends.
+- Serve HTTP with `HttpRouter` and `HttpStaticServer` from `effect/http` on `NodeHttpServer`, as [`dashboard-server.ts`](../../../src/cli/shared/dashboard-server.ts) does, not with a hand-written `node:http` handler: the server runs each request in a fiber of its own and closes with the surrounding scope.
+- Other code that Node calls outside any fiber runs its effect through `yield* FiberSet.makeRuntime()` from the surrounding scoped effect, so those fibers are interrupted when it ends.
   Handle the whole cause (`Effect.matchCause`), since nothing else observes a defect there.
 
 ## Resources and processes

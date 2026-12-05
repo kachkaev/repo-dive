@@ -725,6 +725,7 @@ test
             `http://localhost:${port}/dashboard.json`,
           );
           expect(response.ok).toBe(true);
+          expect(response.headers.get("cache-control")).toBe("no-store");
           const body = await response.text();
           expect(body).toMatch(/"commitCount":2/);
         } finally {
@@ -866,11 +867,19 @@ test.skipIf(!dashboardBuilt || !reactDashboardBuilt).concurrent.each(
         expect(response.ok).toBe(true);
         expect(await response.text()).toBe(indexHtml);
 
-        // A folder gets the app shell, and a malformed request URL a 400;
-        // both used to crash the server.
+        // A page the dashboard routes on the client gets the app shell.
+        const clientRouteResponse = await fetch(
+          `http://localhost:${port}/some/client/route`,
+          { headers: { accept: "text/html" } },
+        );
+        expect(await clientRouteResponse.text()).toBe(indexHtml);
+
+        // A folder and a request URL such as `//` used to crash the server.
+        // A folder without an index.html of its own is now not found, and
+        // `//` is the root.
         const folderResponse = await fetch(`http://localhost:${port}/assets`);
-        expect(await folderResponse.text()).toBe(indexHtml);
-        expect(await rawGetStatus(port, "//")).toBe(400);
+        expect(folderResponse.status).toBe(404);
+        expect(await rawGetStatus(port, "//")).toBe(200);
         const responseAfterwards = await fetch(`http://localhost:${port}/`);
         expect(responseAfterwards.ok).toBe(true);
       } finally {
