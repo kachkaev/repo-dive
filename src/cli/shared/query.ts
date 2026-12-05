@@ -1,12 +1,12 @@
-import { existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { Console, Effect, Schema } from "effect";
+import { Console, Effect, type FileSystem, Schema } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
+import { pathExists } from "./path-exists.ts";
 import { resolveRepoRoot } from "./scan.ts";
 
 /**
@@ -27,6 +27,9 @@ export type QueryResult = {
   readonly truncated: boolean;
 };
 
+const metricsCubePath = (catalogPath: string): string =>
+  path.join(catalogPath, "index", "metrics.sqlite");
+
 /**
  * Runs one read-only SQL statement against the repository's metrics cube.
  * The database is opened read-only, and only SELECT-shaped statements are
@@ -37,19 +40,13 @@ const executeQuery = (
   sql: string,
   maxRows = 1000,
 ): QueryResult => {
-  const dbPath = path.join(catalogPath, "index", "metrics.sqlite");
-  if (!existsSync(dbPath)) {
-    throw new Error(
-      `No metrics cube at ${dbPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
-    );
-  }
   if (!/^\s*(?:select|with|explain)\b/i.test(sql)) {
     throw new Error(
       "Only read-only queries are supported (SELECT, WITH or EXPLAIN).",
     );
   }
 
-  const db = new DatabaseSync(dbPath, { readOnly: true });
+  const db = new DatabaseSync(metricsCubePath(catalogPath), { readOnly: true });
   try {
     const allRows = db.prepare(sql).all();
     const truncated = allRows.length > maxRows;
@@ -108,15 +105,22 @@ const formatTable = (result: QueryResult): string => {
 };
 
 /** {@link executeQuery} lifted into Effect with a typed failure. */
-export const query = (
+export const query = Effect.fnUntraced(function* (
   catalogPath: string,
   sql: string,
   maxRows?: number,
-): Effect.Effect<QueryResult, QueryError> =>
-  Effect.try({
+): Effect.fn.Return<QueryResult, QueryError, FileSystem.FileSystem> {
+  const dbPath = metricsCubePath(catalogPath);
+  if (!(yield* pathExists(dbPath))) {
+    return yield* new QueryError({
+      reason: `No metrics cube at ${dbPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
+    });
+  }
+  return yield* Effect.try({
     try: () => executeQuery(catalogPath, sql, maxRows),
     catch: (cause) => new QueryError({ reason: causeMessage(cause) }),
   });
+});
 
 export const runQuery = Effect.fn("runQuery")(function* ({
   repoPath,
@@ -126,7 +130,11 @@ export const runQuery = Effect.fn("runQuery")(function* ({
   readonly repoPath: string;
   readonly sql: string;
   readonly json: boolean;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const { catalogPath } = yield* loadConfig(repoRoot);
   const result = yield* query(catalogPath, sql);

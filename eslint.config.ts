@@ -45,6 +45,54 @@ const selectorsForClassNameAttributes = [
   },
 ] satisfies Selectors;
 
+type RestrictedImportPath = {
+  readonly name: string;
+  readonly message: string;
+  readonly importNames?: readonly string[];
+  readonly allowImportNames?: readonly string[];
+};
+
+/**
+ * The base config's `no-restricted-imports` plus `paths`. A later config block
+ * replaces the rule's options, so every block extends the base ones.
+ */
+function ruleArgsForNoRestrictedImportsWith(
+  paths: readonly RestrictedImportPath[],
+) {
+  return [
+    ruleArgsForNoRestrictedImports[0],
+    {
+      ...ruleArgsForNoRestrictedImports[1],
+      paths: [...ruleArgsForNoRestrictedImports[1].paths, ...paths],
+    },
+  ] satisfies Linter.RuleEntry;
+}
+
+const restrictedPathsForVitest: readonly RestrictedImportPath[] = [
+  {
+    name: "vitest",
+    // vi.mock calls are hoisted only when vi comes from vitest itself.
+    allowImportNames: ["vi"],
+    message:
+      "Import from @effect/vitest, which re-exports vitest and adds it.effect and layer(…). Only vi comes from vitest, so vi.mock calls are hoisted.",
+  },
+  {
+    name: "@effect/vitest",
+    importNames: ["vi"],
+    message: "Import vi from vitest, so vi.mock calls are hoisted.",
+  },
+];
+
+const messageForNodeFs =
+  "Use FileSystem from effect, which fails with a typed PlatformError naming the path. A module that must stay synchronous (the SQLite blob cache) may disable this with a reason.";
+
+const restrictedPathsForNodeFs = [
+  "node:fs",
+  "node:fs/promises",
+  "fs",
+  "fs/promises",
+].map((name) => ({ name, message: messageForNodeFs }));
+
 const classNamePattern = "/^(.+C|c)lassName$/";
 
 /**
@@ -378,27 +426,20 @@ export default defineConfig([
   {
     files: ["src/**/*.ts", "tests/**/*.ts", "dashboard/**/*.ts"],
     rules: {
-      "no-restricted-imports": [
-        ruleArgsForNoRestrictedImports[0],
-        {
-          ...ruleArgsForNoRestrictedImports[1],
-          paths: [
-            ...ruleArgsForNoRestrictedImports[1].paths,
-            {
-              name: "vitest",
-              // vi.mock calls are hoisted only when vi comes from vitest itself.
-              allowImportNames: ["vi"],
-              message:
-                "Import from @effect/vitest, which re-exports vitest and adds it.effect and layer(…). Only vi comes from vitest, so vi.mock calls are hoisted.",
-            },
-            {
-              name: "@effect/vitest",
-              importNames: ["vi"],
-              message: "Import vi from vitest, so vi.mock calls are hoisted.",
-            },
-          ],
-        },
-      ],
+      "no-restricted-imports": ruleArgsForNoRestrictedImportsWith(
+        restrictedPathsForVitest,
+      ),
+    },
+  },
+
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": ruleArgsForNoRestrictedImportsWith([
+        ...restrictedPathsForVitest,
+        ...restrictedPathsForNodeFs,
+      ]),
     },
   },
 

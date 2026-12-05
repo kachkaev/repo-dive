@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- synchronous like node:sqlite beneath it, and its callers expect synchronous results
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";

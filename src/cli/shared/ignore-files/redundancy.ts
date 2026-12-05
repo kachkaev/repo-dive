@@ -1,7 +1,8 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Effect, Predicate } from "effect";
+import { Effect, FileSystem, Predicate, Schema } from "effect";
+
+import { UnknownFromJson } from "../unknown-from-json.ts";
 
 /**
  * Not every ignore file at the root wants the catalog spelled out in it. Some
@@ -22,15 +23,17 @@ const flatEslintConfigPattern = /^eslint\.config\.[cm]?[jt]s$/;
  * unreadable or not JSON — an answer of "the manifest says nothing", which is
  * what every rule below then reads out of it.
  */
-const readManifest = (
-  repoRoot: string,
-): Effect.Effect<Record<string, unknown>> =>
-  Effect.tryPromise(async () => {
-    const parsed: unknown = JSON.parse(
-      await readFile(path.join(repoRoot, "package.json"), "utf8"),
-    );
+const readManifest = Effect.fnUntraced(
+  function* (
+    repoRoot: string,
+  ): Effect.fn.Return<Record<string, unknown>, Error, FileSystem.FileSystem> {
+    const fs = yield* FileSystem.FileSystem;
+    const text = yield* fs.readFileString(path.join(repoRoot, "package.json"));
+    const parsed = yield* Schema.decodeUnknownEffect(UnknownFromJson)(text);
     return Predicate.isObject(parsed) ? parsed : {};
-  }).pipe(Effect.orElseSucceed(() => ({})));
+  },
+  Effect.orElseSucceed((): Record<string, unknown> => ({})),
+);
 
 /** The major version a dependency range asks for: `^3.2.1` and `~3` both say 3. */
 const declaredMajor = (
@@ -96,7 +99,7 @@ export const readRepoSetup = Effect.fn("readRepoSetup")(function* ({
 }: {
   readonly repoRoot: string;
   readonly rootFileNames: readonly string[];
-}): Effect.fn.Return<RepoSetup> {
+}): Effect.fn.Return<RepoSetup, never, FileSystem.FileSystem> {
   const manifest = yield* readManifest(repoRoot);
 
   return {

@@ -1,7 +1,6 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Console, Effect } from "effect";
+import { Console, Effect, FileSystem } from "effect";
 
 import type { ResolvedConfig } from "./config.ts";
 import { coversPath } from "./ignore-files/coverage.ts";
@@ -25,16 +24,14 @@ import { withIgnoreEntry } from "./ignore-files/style.ts";
 const ignoreFileNamePattern = /^\..+ignore$/;
 
 /** Names of the files (not directories) sitting at the repository root, sorted. */
-const readRootFileNames = (
-  repoRoot: string,
-): Effect.Effect<readonly string[], Error> =>
-  Effect.tryPromise(async () => {
-    const entries = await readdir(repoRoot, { withFileTypes: true });
-    return entries
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name)
-      .toSorted();
-  });
+const readRootFileNames = Effect.fnUntraced(function* (repoRoot: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const entries = yield* fs.readDirectoryEntries(repoRoot);
+  return entries
+    .filter((entry) => entry.type === "File")
+    .map((entry) => entry.name)
+    .toSorted();
+});
 
 export type IgnoreFileStatus = { readonly name: string } & (
   | { readonly outcome: "listed" }
@@ -55,7 +52,12 @@ export const checkIgnoreFiles = Effect.fn("checkIgnoreFiles")(function* ({
 }: {
   readonly repoRoot: string;
   readonly catalogRelativePath: string;
-}): Effect.fn.Return<readonly IgnoreFileStatus[], Error> {
+}): Effect.fn.Return<
+  readonly IgnoreFileStatus[],
+  Error,
+  FileSystem.FileSystem
+> {
+  const fs = yield* FileSystem.FileSystem;
   const rootFileNames = yield* readRootFileNames(repoRoot);
   const names = rootFileNames.filter((name) =>
     ignoreFileNamePattern.test(name),
@@ -65,19 +67,22 @@ export const checkIgnoreFiles = Effect.fn("checkIgnoreFiles")(function* ({
   }
 
   const setup = yield* readRepoSetup({ repoRoot, rootFileNames });
+  // readFileString drops a byte order mark, so a first line that lists the
+  // catalog still counts. addIgnoreEntry keeps the mark when it writes.
   return yield* Effect.forEach(names, (name) =>
-    Effect.tryPromise(async (): Promise<IgnoreFileStatus> => {
-      const contents = await readFile(path.join(repoRoot, name), "utf8");
-      if (coversPath(contents, catalogRelativePath)) {
-        return { name, outcome: "listed" };
-      }
-      const reason = redundancyReason({ name, setup });
-      if (reason !== undefined) {
-        return { name, outcome: "redundant", reason };
-      }
-      const { entry } = withIgnoreEntry({ contents, catalogRelativePath });
-      return { name, outcome: "missing", entry };
-    }),
+    fs.readFileString(path.join(repoRoot, name)).pipe(
+      Effect.map((contents): IgnoreFileStatus => {
+        if (coversPath(contents, catalogRelativePath)) {
+          return { name, outcome: "listed" };
+        }
+        const reason = redundancyReason({ name, setup });
+        if (reason !== undefined) {
+          return { name, outcome: "redundant", reason };
+        }
+        const { entry } = withIgnoreEntry({ contents, catalogRelativePath });
+        return { name, outcome: "missing", entry };
+      }),
+    ),
   );
 });
 
@@ -90,20 +95,25 @@ export const ignoreEntryFor = (catalogRelativePath: string): string =>
  * already written in. Never creates a file: an ignore file the repository does
  * not have is one no tool reads.
  */
-export const addIgnoreEntry = ({
+export const addIgnoreEntry = Effect.fn("addIgnoreEntry")(function* ({
   filePath,
   catalogRelativePath,
 }: {
   readonly filePath: string;
   readonly catalogRelativePath: string;
-}): Effect.Effect<void, Error> =>
-  Effect.tryPromise(async () => {
-    const { contents } = withIgnoreEntry({
-      contents: await readFile(filePath, "utf8"),
-      catalogRelativePath,
-    });
-    await writeFile(filePath, contents, "utf8");
+}): Effect.fn.Return<void, Error, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  // ignoreBOM keeps a byte order mark in the text, so writing the file back
+  // keeps it too (readFileString would drop it).
+  const original = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+    yield* fs.readFile(filePath),
+  );
+  const { contents } = withIgnoreEntry({
+    contents: original,
+    catalogRelativePath,
   });
+  yield* fs.writeFileString(filePath, contents);
+});
 
 /**
  * Names of the root ignore files that will send their tool into the catalog.
@@ -116,7 +126,7 @@ const missingIgnoreFiles = Effect.fn("missingIgnoreFiles")(function* ({
 }: {
   readonly repoRoot: string;
   readonly config: ResolvedConfig;
-}): Effect.fn.Return<readonly string[], Error> {
+}): Effect.fn.Return<readonly string[], Error, FileSystem.FileSystem> {
   const { catalogRelativePath } = config;
   if (catalogRelativePath === undefined || !config.checkIgnoreFiles) {
     return [];
@@ -140,7 +150,7 @@ export const warnAboutIgnoreFiles = Effect.fn("warnAboutIgnoreFiles")(
   }: {
     readonly repoRoot: string;
     readonly config: ResolvedConfig;
-  }): Effect.fn.Return<void, Error> {
+  }): Effect.fn.Return<void, Error, FileSystem.FileSystem> {
     const { catalogRelativePath } = config;
     if (catalogRelativePath === undefined) {
       return;

@@ -5,6 +5,7 @@ import {
   Console,
   Duration,
   Effect,
+  type FileSystem,
   type PlatformError,
   Ref,
   Schema,
@@ -517,7 +518,7 @@ const runCollector = ({
 }): Effect.Effect<
   void,
   CollectorRunError | Error,
-  ChildProcessSpawner.ChildProcessSpawner
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
 > =>
   collector
     .collect({
@@ -574,7 +575,7 @@ const collectCommit = Effect.fn("collectCommit")(function* ({
 }): Effect.fn.Return<
   CommitOutcome,
   Error,
-  ChildProcessSpawner.ChildProcessSpawner
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
 > {
   const pending: Collector[] = [];
   let skipped = 0;
@@ -715,7 +716,7 @@ export const runScan = Effect.fn("runScan")(function* ({
 }): Effect.fn.Return<
   void,
   Error,
-  ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+  ChildProcessSpawner.ChildProcessSpawner | Scope.Scope | FileSystem.FileSystem
 > {
   const collectors = yield* Effect.fromResult(
     resolveCollectors(collectorNames),

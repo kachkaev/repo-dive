@@ -22,8 +22,42 @@
           // is written with Effect.fn or Effect.fnUntraced.
           "effectFnOpportunity": "error",
           // Errors are Schema.TaggedError, as in Effect's own guide.
-          "preferSchemaTaggedError": "warning"
-        }
+          "preferSchemaTaggedError": "warning",
+          // Effect-native rules the code already follows, kept as guardrails.
+          // Inside an effect, the clock, randomness, configuration and output
+          // go through Effect (Clock/DateTime, Random, SecureRandom, Config,
+          // Console) and promises are not raced or fanned out by hand.
+          // Anywhere, no console, crypto.randomUUID, throwing
+          // Schema.decode*Sync or instanceof on schemas, and errors are tagged.
+          "globalDateInEffect": "warning",
+          "globalRandomInEffect": "warning",
+          "cryptoRandomUUIDInEffect": "warning",
+          "cryptoRandomUUID": "warning",
+          "processEnvInEffect": "warning",
+          "globalConsoleInEffect": "warning",
+          "globalConsole": "warning",
+          "promiseAllInEffect": "warning",
+          "promiseRaceInEffect": "warning",
+          "instanceOfSchema": "warning",
+          "schemaSync": "warning",
+          "extendsNativeError": "warning"
+        },
+        "overrides": [
+          {
+            // The CLI's own code composes effects rather than async functions
+            // (and reads files through FileSystem, which ESLint checks).
+            // Tests, the dashboards, scripts and configs are exempt.
+            "include": ["src/**/*.ts"],
+            "exclude": ["**/*.test.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "asyncFunction": "warning",
+                "globalTimersInEffect": "warning",
+                "globalFetchInEffect": "warning"
+              }
+            }
+          }
+        ]
       }
     ]
   }

@@ -1,7 +1,6 @@
-import { access } from "node:fs/promises";
 import path from "node:path";
 
-import { Console, Effect } from "effect";
+import { Console, Effect, type FileSystem } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import {
@@ -16,6 +15,7 @@ import {
 } from "../shared/collectors.ts";
 import { loadConfig } from "../shared/config.ts";
 import { warnAboutIgnoreFiles } from "../shared/ignore-files.ts";
+import { pathExists } from "../shared/path-exists.ts";
 import { sampleCommits, samplingLabel } from "../shared/sampling.ts";
 import {
   listCommits,
@@ -24,28 +24,22 @@ import {
   sampleTreeCommits,
 } from "../shared/scan.ts";
 
-const exists = (filePath: string) =>
-  Effect.promise(async () => {
-    try {
-      await access(filePath);
-      return true;
-    } catch {
-      return false;
-    }
-  });
-
 export const runStatus = Effect.fn("runStatus")(function* ({
   repoPath,
 }: {
   readonly repoPath: string;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const commits = yield* listCommits(repoRoot);
   const lineages = yield* listLineages(repoRoot);
   const config = yield* loadConfig(repoRoot);
   const catalogPath = config.catalogPath;
 
-  if (!(yield* exists(path.join(catalogPath, "catalog.json")))) {
+  if (!(yield* pathExists(path.join(catalogPath, "catalog.json")))) {
     const legacyRootPath = yield* findLegacyCatalog(repoRoot);
     yield* Console.log(
       [

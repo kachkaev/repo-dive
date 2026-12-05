@@ -1,8 +1,6 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 
-import { type Cause, Effect, type Scope } from "effect";
+import { Effect, FileSystem, type PlatformError, type Scope } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { type CommandError, runGit } from "../git.ts";
@@ -19,15 +17,19 @@ export const withTemporaryWorktree = Effect.fn("withTemporaryWorktree")(
     use: (worktreePath: string) => Effect.Effect<A, E, R>,
   ): Effect.fn.Return<
     A,
-    E | CommandError | Cause.UnknownError,
-    R | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+    E | CommandError | PlatformError.PlatformError,
+    | R
+    | ChildProcessSpawner.ChildProcessSpawner
+    | FileSystem.FileSystem
+    | Scope.Scope
   > {
+    const fs = yield* FileSystem.FileSystem;
+    // Not makeTempDirectoryScoped: its cleanup turns a failed removal into a
+    // defect, and a leftover temporary directory is not worth failing a scan.
     const parentDir = yield* Effect.acquireRelease(
-      Effect.tryPromise(() => mkdtemp(path.join(os.tmpdir(), "repo-dive-wt-"))),
+      fs.makeTempDirectory({ prefix: "repo-dive-wt-" }),
       (dir) =>
-        Effect.tryPromise(() => rm(dir, { force: true, recursive: true })).pipe(
-          Effect.ignore,
-        ),
+        fs.remove(dir, { force: true, recursive: true }).pipe(Effect.ignore),
     );
     const worktreePath = path.join(parentDir, sha.slice(0, 12));
 

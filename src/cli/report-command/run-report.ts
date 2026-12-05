@@ -1,8 +1,6 @@
-import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { Console, Effect } from "effect";
+import { Console, Effect, FileSystem } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { loadConfig } from "../shared/config.ts";
@@ -13,6 +11,7 @@ import {
   resolveAssetsDir,
 } from "../shared/dashboard-server.ts";
 import type { DashboardUi } from "../shared/dashboard-ui-flag.ts";
+import { pathExists } from "../shared/path-exists.ts";
 import { resolveRepoRoot } from "../shared/scan.ts";
 
 /**
@@ -30,60 +29,64 @@ export const runReport = Effect.fn("runReport")(function* ({
   readonly outPath?: string | undefined;
   readonly open: boolean;
   readonly ui: DashboardUi;
-}): Effect.fn.Return<void, Error, ChildProcessSpawner.ChildProcessSpawner> {
+}): Effect.fn.Return<
+  void,
+  Error,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const repoRoot = yield* resolveRepoRoot(repoPath);
   const { catalogPath } = yield* loadConfig(repoRoot);
   const dataPath = path.join(catalogPath, "index", "dashboard.json");
-  if (!existsSync(dataPath)) {
+  const fs = yield* FileSystem.FileSystem;
+  if (!(yield* pathExists(dataPath))) {
     return yield* new DashboardUnavailableError({
       reason: `No dashboard data at ${dataPath} — run \`repo-dive scan\` and \`repo-dive index\` first.`,
     });
   }
 
-  const assetsDir = resolveAssetsDir(ui);
+  const assetsDir = yield* resolveAssetsDir(ui);
   if (assetsDir === undefined) {
     return yield* assetsUnavailableError(ui);
   }
 
-  const html = yield* Effect.tryPromise(async () => {
-    const [indexHtml, dataJson] = await Promise.all([
-      readFile(path.join(assetsDir, "index.html"), "utf8"),
-      readFile(dataPath, "utf8"),
-    ]);
+  const [indexHtml, dataJson] = yield* Effect.all(
+    [
+      fs.readFileString(path.join(assetsDir, "index.html")),
+      fs.readFileString(dataPath),
+    ],
+    { concurrency: "unbounded" },
+  );
 
-    // "</script>" inside the JSON payload would terminate the inline tag.
-    const safeData = dataJson.replaceAll("</", String.raw`<\/`);
-    const dataTag = `<script>window.__REPO_DIVE_DATA__ = ${safeData};</script>`;
+  // "</script>" inside the JSON payload would terminate the inline tag.
+  const safeData = dataJson.replaceAll("</", String.raw`<\/`);
+  const dataTag = `<script>window.__REPO_DIVE_DATA__ = ${safeData};</script>`;
 
-    let result = indexHtml;
+  let html = indexHtml;
 
-    const styleMatches = result
-      .matchAll(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)
-      .toArray();
-    for (const match of styleMatches) {
-      const css = await readFile(path.join(assetsDir, match[1] ?? ""), "utf8");
-      result = result.replace(match[0], () => `<style>${css}</style>`);
-    }
+  const styleMatches = html
+    .matchAll(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)
+    .toArray();
+  for (const match of styleMatches) {
+    const css = yield* fs.readFileString(path.join(assetsDir, match[1] ?? ""));
+    html = html.replace(match[0], () => `<style>${css}</style>`);
+  }
 
-    const scriptMatches = result
-      .matchAll(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g)
-      .toArray();
-    for (const match of scriptMatches) {
-      const js = await readFile(path.join(assetsDir, match[1] ?? ""), "utf8");
-      const safeJs = js.replaceAll("</script", String.raw`<\/script`);
-      // A replacer function keeps "$"-sequences in the bundle literal.
-      result = result.replace(
-        match[0],
-        () => `${dataTag}<script type="module">${safeJs}</script>`,
-      );
-    }
-
-    return result;
-  });
+  const scriptMatches = html
+    .matchAll(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g)
+    .toArray();
+  for (const match of scriptMatches) {
+    const js = yield* fs.readFileString(path.join(assetsDir, match[1] ?? ""));
+    const safeJs = js.replaceAll("</script", String.raw`<\/script`);
+    // A replacer function keeps "$"-sequences in the bundle literal.
+    html = html.replace(
+      match[0],
+      () => `${dataTag}<script type="module">${safeJs}</script>`,
+    );
+  }
 
   const resolvedOutPath =
     outPath ?? path.join(catalogPath, "index", "report.html");
-  yield* Effect.tryPromise(() => writeFile(resolvedOutPath, html, "utf8"));
+  yield* fs.writeFileString(resolvedOutPath, html);
 
   yield* Console.log(
     `Report written to ${resolvedOutPath} (${Math.round(html.length / 1024)} kB, self-contained).`,
