@@ -1,5 +1,11 @@
 # repo-dive
 
+## 0.22.3
+
+### Patch Changes
+
+- [#442](https://github.com/kachkaev/repo-dive/pull/442) [`88974f4`](https://github.com/kachkaev/repo-dive/commit/88974f403bec363c340cfed5f516008bbdba01ee) - Report file-system failures with their reason and path. A catalog, index, ignore-file or report file that cannot be read or written now fails with, for example, `PermissionDenied: FileSystem.writeFile (/path/to/file)` rather than a message starting `An error occurred in Effect.tryPromise`; a failure with no specific reason, such as a full disk, still includes the system's explanation. A catalog file that is not valid JSON now names itself. The dashboard server also no longer crashes on a request for a folder or for a malformed URL such as `//`.
+
 ## 0.22.2
 
 ### Patch Changes
