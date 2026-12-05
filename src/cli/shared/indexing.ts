@@ -25,8 +25,8 @@ import { parseIdentity } from "./indexing/parse-identity.ts";
 import { readMailmap } from "./indexing/read-mailmap.ts";
 import { readRemoteUrl } from "./indexing/remote.ts";
 import { languageOfExtension } from "./languages.ts";
+import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
 import { listCommits, listLineages, resolveRepoRoot } from "./scan.ts";
-import { parseJsonOrUndefined } from "./unknown-from-json.ts";
 
 class NoCollectedCommitsError extends Schema.TaggedError<NoCollectedCommitsError>()(
   "NoCollectedCommitsError",

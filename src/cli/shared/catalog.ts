@@ -2,9 +2,11 @@ import path from "node:path";
 
 import { DateTime, Effect, FileSystem, Predicate, Schema } from "effect";
 
+import { causeMessage } from "./cause-message.ts";
 import type { Collector } from "./collectors.ts";
 import { defaultCatalogDirName } from "./config.ts";
-import { parseJsonOrUndefined, UnknownFromJson } from "./unknown-from-json.ts";
+import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
+import { UnknownFromJson } from "./unknown-from-json.ts";
 
 /** Catalog folder used before the tool was renamed from repo-insighter in 0.4.0. */
 const legacyCatalogDirName = ".repo-insighter";
@@ -102,11 +104,25 @@ const readTextIfExists = Effect.fnUntraced(function* (filePath: string) {
     );
 });
 
+/** A catalog file that exists but does not hold JSON. */
+class InvalidJsonFileError extends Schema.TaggedError<InvalidJsonFileError>()(
+  "InvalidJsonFileError",
+  { filePath: Schema.String, cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return `${this.filePath} is not valid JSON: ${causeMessage(this.cause)}`;
+  }
+}
+
 const readJsonIfExists = Effect.fnUntraced(function* (filePath: string) {
   const raw = yield* readTextIfExists(filePath);
   return raw === undefined
     ? undefined
-    : yield* Schema.decodeUnknownEffect(UnknownFromJson)(raw);
+    : yield* Schema.decodeUnknownEffect(UnknownFromJson)(raw).pipe(
+        Effect.mapError(
+          (cause) => new InvalidJsonFileError({ filePath, cause }),
+        ),
+      );
 });
 
 /**

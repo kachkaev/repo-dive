@@ -67,11 +67,7 @@ const assetsDirNames: Record<DashboardUi, string> = {
  */
 export const resolveAssetsDir = Effect.fnUntraced(function* (
   ui: DashboardUi,
-): Effect.fn.Return<
-  string | undefined,
-  PlatformError.PlatformError,
-  FileSystem.FileSystem
-> {
+): Effect.fn.Return<string | undefined, never, FileSystem.FileSystem> {
   const dirName = assetsDirNames[ui];
   // The folder name is joined outside `new URL(…, import.meta.url)` on
   // purpose: Vite rewrites a template literal there into a glob over the

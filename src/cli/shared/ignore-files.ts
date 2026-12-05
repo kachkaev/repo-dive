@@ -67,6 +67,8 @@ export const checkIgnoreFiles = Effect.fn("checkIgnoreFiles")(function* ({
   }
 
   const setup = yield* readRepoSetup({ repoRoot, rootFileNames });
+  // readFileString drops a byte order mark, so a first line that lists the
+  // catalog still counts. addIgnoreEntry keeps the mark when it writes.
   return yield* Effect.forEach(names, (name) =>
     fs.readFileString(path.join(repoRoot, name)).pipe(
       Effect.map((contents): IgnoreFileStatus => {

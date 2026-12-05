@@ -23,14 +23,22 @@
           "effectFnOpportunity": "error",
           // Errors are Schema.TaggedError, as in Effect's own guide.
           "preferSchemaTaggedError": "warning",
-          // Inside an effect, the clock, randomness, configuration and output
-          // go through Effect's services (Clock/DateTime, Random, Config,
-          // Console), and errors are tagged rather than plain Error classes.
+          // Effect-native rules the code already follows, kept as guardrails:
+          // inside an effect, the clock, randomness, configuration and output
+          // go through Effect (Clock/DateTime, Random, SecureRandom, Config,
+          // Console), promises are not raced or fanned out by hand, schemas
+          // decode through effects, and errors are tagged.
           "globalDateInEffect": "warning",
           "globalRandomInEffect": "warning",
           "cryptoRandomUUIDInEffect": "warning",
+          "cryptoRandomUUID": "warning",
           "processEnvInEffect": "warning",
           "globalConsoleInEffect": "warning",
+          "globalConsole": "warning",
+          "promiseAllInEffect": "warning",
+          "promiseRaceInEffect": "warning",
+          "instanceOfSchema": "warning",
+          "schemaSync": "warning",
           "extendsNativeError": "warning"
         },
         "overrides": [
@@ -42,7 +50,9 @@
             "exclude": ["**/*.test.ts"],
             "options": {
               "diagnosticSeverity": {
-                "asyncFunction": "warning"
+                "asyncFunction": "warning",
+                "globalTimersInEffect": "warning",
+                "globalFetchInEffect": "warning"
               }
             }
           }

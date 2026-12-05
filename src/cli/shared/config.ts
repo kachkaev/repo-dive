@@ -2,13 +2,7 @@ import { registerHooks } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import {
-  Effect,
-  type FileSystem,
-  type PlatformError,
-  Predicate,
-  Schema,
-} from "effect";
+import { Effect, type FileSystem, Predicate, Schema } from "effect";
 
 import {
   builtInFilePurposes,
@@ -704,7 +698,7 @@ export const loadConfig = Effect.fn("loadConfig")(function* (
   repoRoot: string,
 ): Effect.fn.Return<
   ResolvedConfig,
-  ConfigImportError | InvalidConfigError | PlatformError.PlatformError,
+  ConfigImportError | InvalidConfigError,
   FileSystem.FileSystem
 > {
   const configPath = yield* firstExistingConfigPath(repoRoot);

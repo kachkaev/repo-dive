@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,28 @@ import { expect, test } from "@effect/vitest";
 import { arrayAt, numberAt, recordAt, stringAt } from "../src/shared/json.ts";
 
 const rootDirectory = fileURLToPath(new URL("../", import.meta.url));
+
+/**
+ * The status code a raw GET of `target` gets. `fetch` normalizes the target,
+ * so a malformed one has to be written by hand.
+ */
+function rawGetStatus(port: number, target: string) {
+  return new Promise<number>((resolve, reject) => {
+    const socket = net.connect(port, "localhost", () => {
+      socket.write(
+        `GET ${target} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n`,
+      );
+    });
+    let received = "";
+    socket.on("data", (chunk) => {
+      received += chunk.toString();
+    });
+    socket.on("end", () => {
+      resolve(Number(/^HTTP\/1\.1 (\d+)/.exec(received)?.[1]));
+    });
+    socket.on("error", reject);
+  });
+}
 
 /** The build of each dashboard, as a folder of dist/. */
 const dashboardDirNames = {
@@ -835,19 +858,21 @@ test.skipIf(!dashboardBuilt || !reactDashboardBuilt).concurrent.each(
         ...uiArgs,
       ]);
       try {
+        const indexHtml = readFileSync(
+          path.join(rootDirectory, "dist", dashboardDirNames[ui], "index.html"),
+          "utf8",
+        );
         const response = await fetch(`http://localhost:${port}/`);
         expect(response.ok).toBe(true);
-        expect(await response.text()).toBe(
-          readFileSync(
-            path.join(
-              rootDirectory,
-              "dist",
-              dashboardDirNames[ui],
-              "index.html",
-            ),
-            "utf8",
-          ),
-        );
+        expect(await response.text()).toBe(indexHtml);
+
+        // A folder gets the app shell, and a malformed request URL a 400;
+        // both used to crash the server.
+        const folderResponse = await fetch(`http://localhost:${port}/assets`);
+        expect(await folderResponse.text()).toBe(indexHtml);
+        expect(await rawGetStatus(port, "//")).toBe(400);
+        const responseAfterwards = await fetch(`http://localhost:${port}/`);
+        expect(responseAfterwards.ok).toBe(true);
       } finally {
         server.kill();
       }
