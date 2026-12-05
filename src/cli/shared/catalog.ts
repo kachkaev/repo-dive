@@ -2,7 +2,6 @@ import path from "node:path";
 
 import { DateTime, Effect, FileSystem, Predicate, Schema } from "effect";
 
-import { causeMessage } from "./cause-message.ts";
 import type { Collector } from "./collectors.ts";
 import { defaultCatalogDirName } from "./config.ts";
 import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
@@ -110,7 +109,7 @@ class InvalidJsonFileError extends Schema.TaggedError<InvalidJsonFileError>()(
   { filePath: Schema.String, cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return `${this.filePath} is not valid JSON: ${causeMessage(this.cause)}`;
+    return `${this.filePath} is not valid JSON.`;
   }
 }
 

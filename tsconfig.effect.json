@@ -23,11 +23,12 @@
           "effectFnOpportunity": "error",
           // Errors are Schema.TaggedError, as in Effect's own guide.
           "preferSchemaTaggedError": "warning",
-          // Effect-native rules the code already follows, kept as guardrails:
-          // inside an effect, the clock, randomness, configuration and output
+          // Effect-native rules the code already follows, kept as guardrails.
+          // Inside an effect, the clock, randomness, configuration and output
           // go through Effect (Clock/DateTime, Random, SecureRandom, Config,
-          // Console), promises are not raced or fanned out by hand, schemas
-          // decode through effects, and errors are tagged.
+          // Console) and promises are not raced or fanned out by hand.
+          // Anywhere, no console, crypto.randomUUID, throwing
+          // Schema.decode*Sync or instanceof on schemas, and errors are tagged.
           "globalDateInEffect": "warning",
           "globalRandomInEffect": "warning",
           "cryptoRandomUUIDInEffect": "warning",
