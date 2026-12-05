@@ -867,16 +867,31 @@ test.skipIf(!dashboardBuilt || !reactDashboardBuilt).concurrent.each(
         expect(response.ok).toBe(true);
         expect(await response.text()).toBe(indexHtml);
 
-        // A page the dashboard routes on the client gets the app shell.
-        const clientRouteResponse = await fetch(
-          `http://localhost:${port}/some/client/route`,
-          { headers: { accept: "text/html" } },
+        // Neither dashboard routes on the client, so an unknown path or a
+        // missing asset is not found, and nothing outside the build is served.
+        const pageResponse = await fetch(`http://localhost:${port}/missing`, {
+          headers: { accept: "text/html" },
+        });
+        expect(pageResponse.status).toBe(404);
+        const assetResponse = await fetch(
+          `http://localhost:${port}/assets/missing.js`,
         );
-        expect(await clientRouteResponse.text()).toBe(indexHtml);
+        expect(assetResponse.status).toBe(404);
+        expect(await rawGetStatus(port, "/%2e%2e/%2e%2e/package.json")).toBe(
+          404,
+        );
 
         // A folder and a request URL such as `//` used to crash the server.
-        // A folder without an index.html of its own is now not found, and
-        // `//` is the root.
+        // A folder redirects to its trailing-slash form, which is not found
+        // without an index.html of its own, and `//` is the root.
+        const redirectResponse = await fetch(
+          `http://localhost:${port}/assets`,
+          {
+            redirect: "manual",
+          },
+        );
+        expect(redirectResponse.status).toBe(301);
+        expect(redirectResponse.headers.get("location")).toBe("/assets/");
         const folderResponse = await fetch(`http://localhost:${port}/assets`);
         expect(folderResponse.status).toBe(404);
         expect(await rawGetStatus(port, "//")).toBe(200);

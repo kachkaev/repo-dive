@@ -111,6 +111,7 @@ export const runGit = Effect.fn("runGit")(function* (
 
 Never `Effect.provide(...)` inside a shared helper — it builds fresh services per call and hides the dependency.
 Tests provide the layer at the edge instead: `.pipe(Effect.provide(NodeServices.layer))`.
+A command that runs a server builds that server's own layers, since they depend on its arguments, such as the port: the dashboard provides `NodeHttpServer` and the MCP server `NodeStdio`.
 
 ## CLI entrypoint
 
@@ -170,8 +171,7 @@ Its failures are a typed `PlatformError` that names the reason and the path (`No
 - Parse JSON text with `Schema` ([`UnknownFromJson`](../../../src/cli/shared/unknown-from-json.ts) when nothing more is known about it, since Effect keeps its own copy internal), not `JSON.parse` in `Effect.try`.
 - `node:path` stays: Effect's `Path` is a service, so pure helpers that join paths would have to become effects to use it.
 - Compose effects rather than `async` functions (`asyncFunction` warns in `src/` outside tests); an unavoidable promise, such as a dynamic `import()`, goes in `Effect.tryPromise`.
-- Serve HTTP with `HttpRouter` and `HttpStaticServer` from `effect/http` on `NodeHttpServer`, as [`dashboard-server.ts`](../../../src/cli/shared/dashboard-server.ts) does, not with a hand-written `node:http` handler: the server runs each request in a fiber of its own and closes with the surrounding scope.
-- Other code that Node calls outside any fiber runs its effect through `yield* FiberSet.makeRuntime()` from the surrounding scoped effect, so those fibers are interrupted when it ends.
+- Code that Node calls outside any fiber runs its effect through `yield* FiberSet.makeRuntime()` from the surrounding scoped effect, so those fibers are interrupted when it ends.
   Handle the whole cause (`Effect.matchCause`), since nothing else observes a defect there.
 
 ## Resources and processes
@@ -180,6 +180,8 @@ Its failures are a typed `PlatformError` that names the reason and the path (`No
 - Run git and other commands through `runGit` / `runCommandBytes` in [`git.ts`](../../../src/cli/shared/git.ts), which fail with `GitCommandError` on unexpected exit codes.
   The `ChildProcessSpawner` helpers in Effect's example (`spawner.string`, `spawner.lines`) never fail on a non-zero exit, so they would silently swallow a failed `git` call.
 - When spawning by hand, wrap the `ChildProcess.make` handle in `Effect.scoped` and drain stdout/stderr/exitCode concurrently with `Effect.all({...}, { concurrency: "unbounded" })` to avoid pipe deadlock; decode a byte stream with `stream.pipe(Stream.decodeText(), Stream.mkString)`.
+- Serve HTTP with `HttpRouter` and `HttpStaticServer` from `effect/http` on `NodeHttpServer`, as [`dashboard-server.ts`](../../../src/cli/shared/dashboard-server.ts) does, not with a hand-written `node:http` handler: the server runs each request in a fiber of its own and closes with the surrounding scope.
+  The dashboard sets `disablePreemptiveShutdown`, so Ctrl+C does not wait up to 20 seconds for responses in flight.
 - `Console.log`/`Console.error` are correct for user-facing CLI output (upstream's own CLI does the same); `Effect.log*` is for leveled diagnostics.
 
 ## Tests

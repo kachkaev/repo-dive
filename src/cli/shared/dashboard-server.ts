@@ -154,14 +154,18 @@ export const runDashboard = Effect.fn("runDashboard")(function* ({
         headers: { "cache-control": "no-store" },
       }),
     ),
-    HttpStaticServer.layer({ root: assetsDir, spa: true }),
+    HttpStaticServer.layer({ root: assetsDir }),
   );
   yield* HttpRouter.serve(routes, {
     disableLogger: true,
     disableListenLog: true,
   }).pipe(
     Layer.provide([
-      NodeHttpServer.layerServer(createServer, { port }),
+      // Ctrl+C exits at once rather than waiting for responses in flight.
+      NodeHttpServer.layerServer(createServer, {
+        port,
+        disablePreemptiveShutdown: true,
+      }),
       NodeHttpPlatform.layer,
     ]),
     Layer.build,
