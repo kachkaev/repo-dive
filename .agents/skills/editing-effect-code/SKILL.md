@@ -111,7 +111,7 @@ export const runGit = Effect.fn("runGit")(function* (
 
 Never `Effect.provide(...)` inside a shared helper — it builds fresh services per call and hides the dependency.
 Tests provide the layer at the edge instead: `.pipe(Effect.provide(NodeServices.layer))`.
-A command that runs a server builds that server's own layers, since they depend on its arguments, such as the port: the dashboard provides `NodeHttpServer` and the MCP server `NodeStdio`.
+A command that runs a server builds that server's own layers, since they are that command's alone (the dashboard's depend on its port): the dashboard provides `NodeHttpServer` and the MCP server `NodeStdio`.
 
 ## CLI entrypoint
 
