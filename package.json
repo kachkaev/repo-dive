@@ -111,7 +111,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "babel-plugin-react-compiler": "1.0.0",
     "class-variance-authority": "0.7.1",
-    "cspell": "10.5.2",
+    "cspell": "10.7.0",
     "d3-scale": "4.0.3",
     "d3-shape": "3.2.1",
     "effect": "4.2.0",
