@@ -39,11 +39,6 @@ jobs:
           git add --all
           git commit --quiet --message "Extend index.js"
 
-      - name: TEMPORARY check the runner's timeout binaries
-        run: |
-          command -v gnutimeout && gnutimeout --version | head -1
-          timeout --version | head -1
-
       - name: Run the action
         id: action
         uses: ./
