@@ -82,9 +82,11 @@ jobs:
         with:
           cache: true
           # The one job that saves the pnpm store, and only on main: each copy
-          # takes ~300 MB of the repository's 10 GB Actions cache, and a copy
-          # per pull request or per workflow evicts the example catalogs,
-          # which are read only weekly
+          # takes ~300 MB of the repository's 10 GB Actions cache, and when
+          # that fills up, GitHub evicts the least recently read entries
+          # first, which are the example catalogs. Every lockfile change still
+          # saves a new copy under a new key, so prune-pnpm-stores below
+          # deletes the ones it supersedes
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Load CSpell cache
@@ -244,3 +246,24 @@ jobs:
         with:
           key: package-size-${{ github.run_id }}
           path: node_modules/.cache/package-size
+
+  prune-pnpm-stores:
+    name: Prune superseded pnpm stores
+    needs: checks
+    # Pushes run on main only. The store is saved at the end of the checks
+    # job, so it is already listed here
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write
+    steps:
+      - name: Delete all but the newest pnpm store on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ids=$(gh cache list --ref refs/heads/main --key pnpm-cache- \
+            --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id')
+          for id in $ids; do
+            gh cache delete "$id"
+          done
