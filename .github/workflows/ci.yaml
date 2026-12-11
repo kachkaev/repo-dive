@@ -82,7 +82,6 @@ jobs:
         with:
           cache: true
           # The one job that saves the pnpm store, and only on main: each copy
-          # The one job that saves the pnpm store, and only on main: each copy
           # takes ~300 MB of the repository's 10 GB Actions cache, and when
           # that fills up, GitHub evicts the least recently read entries
           # first, which are the example catalogs (read only twice a week).
