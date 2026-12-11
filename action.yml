@@ -142,13 +142,22 @@ runs:
         TIMEOUT_MINUTES: ${{ inputs.scan-timeout-minutes }}
       # The step reports the exit code instead of failing right away, so the
       # cache save below banks the progress even when the scan runs out of
-      # time. The GNU check keeps lookalikes such as Windows' timeout.exe from
-      # swallowing the command; runners without GNU coreutils get no time
-      # limit, with the job's own timeout as the backstop.
+      # time. The limit needs GNU timeout: on Ubuntu 26.04, `timeout` is
+      # uutils', whose --kill-after (as of 0.10.0) sends SIGKILL right along
+      # with SIGINT and leaves the scan no time to wind down, so GNU's own
+      # gnutimeout comes first. The GNU check keeps lookalikes such as
+      # Windows' timeout.exe from swallowing the command; runners without GNU
+      # coreutils get no time limit, with the job's own timeout as the
+      # backstop.
       run: |
         set +e
-        if timeout --version 2> /dev/null | grep -q GNU; then
-          timeout --signal=INT --kill-after=60 "${TIMEOUT_MINUTES}m" "$BIN" scan --repo "$REPO"
+        if command -v gnutimeout > /dev/null; then
+          gnu_timeout=gnutimeout
+        elif [[ "$(timeout --version 2> /dev/null)" == *GNU* ]]; then
+          gnu_timeout=timeout
+        fi
+        if [ -n "${gnu_timeout-}" ]; then
+          "$gnu_timeout" --signal=INT --kill-after=60 "${TIMEOUT_MINUTES}m" "$BIN" scan --repo "$REPO"
         else
           "$BIN" scan --repo "$REPO"
         fi

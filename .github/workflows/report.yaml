@@ -78,9 +78,13 @@ jobs:
         # cache save below while the scan is still writing into the catalog
         # being archived. `timeout` lets the scan wind down first. Either way
         # the step fails and the cache below is still saved; the step timeout
-        # stays as a backstop
+        # stays as a backstop. It runs GNU's gnutimeout, because Ubuntu 26.04's
+        # own `timeout` is uutils', whose --kill-after sends SIGKILL right
+        # along with SIGINT (see action.yml)
         timeout-minutes: 305
-        run: timeout --signal=INT --kill-after=60 300m node dist/cli.js scan --repo analyzed
+        run: |
+          "$(command -v gnutimeout || echo timeout)" --signal=INT --kill-after=60 300m \
+            node dist/cli.js scan --repo analyzed
 
       - name: Save the catalog cache
         # Saved before `index` adds the heavy metrics.sqlite to the catalog

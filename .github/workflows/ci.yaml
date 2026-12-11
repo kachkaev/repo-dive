@@ -82,11 +82,12 @@ jobs:
         with:
           cache: true
           # The one job that saves the pnpm store, and only on main: each copy
+          # The one job that saves the pnpm store, and only on main: each copy
           # takes ~300 MB of the repository's 10 GB Actions cache, and when
           # that fills up, GitHub evicts the least recently read entries
-          # first, which are the example catalogs. Every lockfile change still
-          # saves a new copy under a new key, so prune-pnpm-stores below
-          # deletes the ones it supersedes
+          # first, which are the example catalogs (read only twice a week).
+          # Every change to the store still saves a new copy under a new key,
+          # so prune-pnpm-stores below deletes the ones it supersedes
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Load CSpell cache
@@ -250,10 +251,20 @@ jobs:
   prune-pnpm-stores:
     name: Prune superseded pnpm stores
     needs: checks
-    # Pushes run on main only. The store is saved at the end of the checks
-    # job, so it is already listed here
-    if: ${{ !cancelled() && github.event_name == 'push' }}
+    # Runs wherever the checks job saves the store (see save-cache above),
+    # and only once it has passed, so a store left by a failed install is
+    # never the only one kept. The store is saved at the end of the checks
+    # job, so it is already listed here.
+    #
+    # "Newest" is by creation time: when two pushes finish out of order, the
+    # store for the older lockfile can be the one kept. The next push to main
+    # saves a store for the current lockfile again, so that heals itself
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
+    # Overlapping runs would list the same stores and delete them twice
+    concurrency:
+      group: prune-pnpm-stores
+      cancel-in-progress: false
     permissions:
       actions: write
     steps:
@@ -265,5 +276,6 @@ jobs:
           ids=$(gh cache list --ref refs/heads/main --key pnpm-cache- \
             --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id')
           for id in $ids; do
-            gh cache delete "$id"
+            # A store deleted meanwhile (by hand, say) answers 404
+            gh cache delete "$id" || echo "::warning::Could not delete cache $id."
           done

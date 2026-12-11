@@ -8,7 +8,7 @@ name: Examples
 # An example whose analysis fails keeps the page that is live now instead of
 # turning into a 404. When any analysis fails, the run dispatches
 # a follow-up run (up to 3 in a row), which resumes the cached scans instead of
-# leaving them stale until the next weekly run.
+# leaving them stale until the next scheduled run.
 #
 # Each example is also exported with the React dashboard kept as a fallback,
 # to examples/<name>/react-ui/. The Effect UI dashboard lived in
@@ -22,8 +22,12 @@ on:
     paths:
       - examples/**
   schedule:
-    # Weekly, Monday 05:13 UTC — keeps the dashboards "more or less up to date"
-    - cron: "13 5 * * 1"
+    # Twice a week, Monday and Thursday 05:13 UTC — keeps the dashboards "more
+    # or less up to date". Weekly is not enough: GitHub drops a cache that has
+    # not been read for 7 days, and scheduled runs start hours late, by a
+    # different amount each week, so a run 7 days after the last one can arrive
+    # just after its catalogs expired
+    - cron: "13 5 * * 1,4"
   # Also dispatched by the release workflow once a publish succeeds. A
   # `release: published` trigger looks like the obvious way to do that, but it
   # never fires: the changesets action creates the release with GITHUB_TOKEN,
@@ -63,7 +67,7 @@ jobs:
           cache: true
           # CI on main is the only job that saves the pnpm store: every saved
           # copy takes ~300 MB of the repository's 10 GB cache, and the
-          # catalogs below, read only weekly, are the first to be evicted
+          # catalogs below, read only twice a week, are the first to be evicted
           save-cache: false
 
       - name: Run pnpm build
@@ -97,7 +101,7 @@ jobs:
     # catalog can take longer than the 6-hour job ceiling (react: ~14 h).
     # Scans are resumable: the catalog is cached across runs, every run banks
     # up to ~5 h of progress even when the scan step times out, and once a
-    # catalog has caught up, the weekly increment takes minutes.
+    # catalog has caught up, each scheduled increment takes minutes.
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -154,9 +158,13 @@ jobs:
         # cache save below while the scan is still writing into the catalog
         # being archived. `timeout` lets the scan wind down first. Either way
         # the step fails and the cache below is still saved; the step timeout
-        # stays as a backstop
+        # stays as a backstop. It runs GNU's gnutimeout, because Ubuntu 26.04's
+        # own `timeout` is uutils', whose --kill-after sends SIGKILL right
+        # along with SIGINT (see action.yml)
         timeout-minutes: 305
-        run: timeout --signal=INT --kill-after=60 300m node dist/cli.js scan --repo analyzed
+        run: |
+          "$(command -v gnutimeout || echo timeout)" --signal=INT --kill-after=60 300m \
+            node dist/cli.js scan --repo analyzed
 
       - name: Save the catalog cache
         # Saved before `index` adds the heavy metrics.sqlite to the catalog
@@ -380,7 +388,7 @@ jobs:
     needs: [analyze, deploy]
     # A failed analysis is most often a scan that ran out of time with its
     # progress cached (a fresh catalog of a heavy history takes several runs),
-    # so a follow-up run resumes it within hours instead of a week later. A
+    # so a follow-up run resumes it within hours instead of days later. A
     # failure that is not a timeout fails again within minutes, hence the cap.
     # A job that hits its own timeout-minutes may end up cancelled, not failed
     if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.analyze.result) && (inputs.catch-up-round || 0) < 3 }}
