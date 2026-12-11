@@ -33,6 +33,7 @@ jobs:
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       # A run publishes only once the Version packages pull request has
       # merged: no changesets are pending and the version is not tagged yet.
