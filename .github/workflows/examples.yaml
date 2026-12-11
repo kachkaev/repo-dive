@@ -154,9 +154,9 @@ jobs:
         # cache save below while the scan is still writing into the catalog
         # being archived. `timeout` lets the scan wind down first. Either way
         # the step fails and the cache below is still saved; the step timeout
-        # stays as a backstop. GNU's gnutimeout, because Ubuntu 26.04's own
-        # `timeout` is uutils', whose --kill-after sends SIGKILL right along
-        # with SIGINT (see action.yml)
+        # stays as a backstop. It runs GNU's gnutimeout, because Ubuntu 26.04's
+        # own `timeout` is uutils', whose --kill-after sends SIGKILL right
+        # along with SIGINT (see action.yml)
         timeout-minutes: 305
         run: |
           "$(command -v gnutimeout || echo timeout)" --signal=INT --kill-after=60 300m \
