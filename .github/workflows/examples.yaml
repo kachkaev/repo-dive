@@ -5,6 +5,11 @@ name: Examples
 # from the current commit and exported as a self-contained HTML report, then
 # everything is deployed to GitHub Pages in a single pass.
 #
+# An example whose analysis fails keeps the page that is live now instead of
+# turning into a 404. When any analysis fails, the run dispatches
+# a follow-up run (up to 3 in a row), which resumes the cached scans instead of
+# leaving them stale until the next weekly run.
+#
 # Each example is also exported with the React dashboard kept as a fallback,
 # to examples/<name>/react-ui/. The Effect UI dashboard lived in
 # examples/<name>/effect-ui/ before it became the default, so that address is
@@ -25,6 +30,13 @@ on:
   # and GitHub starts no workflow runs from GITHUB_TOKEN-raised events —
   # workflow_dispatch being one of the two exceptions
   workflow_dispatch:
+    inputs:
+      catch-up-round:
+        description: >-
+          How many follow-up runs in a row this one is (set by the run that
+          dispatches it); none is dispatched past the third
+        type: number
+        default: 0
 
 # One deploy at a time; a fresh run supersedes a queued (not running) one
 concurrency:
@@ -49,6 +61,10 @@ jobs:
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
+          # CI on main is the only job that saves the pnpm store: every saved
+          # copy takes ~300 MB of the repository's 10 GB cache, and the
+          # catalogs below, read only weekly, are the first to be evicted
+          save-cache: false
 
       - name: Run pnpm build
         run: pnpm build
@@ -213,11 +229,13 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: analyze
+    needs: [prepare, analyze]
     # Deploy whatever examples are ready: while heavy catalogs are still
-    # catching up across runs, the finished ones should not be held back
-    if: ${{ !cancelled() }}
+    # catching up across runs, the finished ones should not be held back. The
+    # others keep the page that is live now (see Assemble the site)
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 30
     permissions:
       pages: write
       id-token: write
@@ -225,6 +243,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Before assembling the site: its base URL is where the pages of examples
+      # without a fresh report are fetched from
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        with:
+          enablement: true
+
       - name: Download all reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -239,6 +265,15 @@ jobs:
         # site root and /examples/ are not destinations, they point back at
         # the repository, and examples/<name>/effect-ui/, where the Effect UI
         # dashboard lived before it became the default, points at ../
+        #
+        # A deployment replaces the whole site, so an example this run has no
+        # report for (its analysis failed or timed out) would go offline. Its
+        # page is copied from the live site instead. Only an example that is
+        # not live now may be left out; when the live site cannot be read, the
+        # step fails and the previous deployment stays in place
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+          EXAMPLES: ${{ needs.prepare.outputs.examples }}
         run: |
           if ! ls -d _site/examples/example--* > /dev/null 2>&1; then
             echo "No example reports were produced — leaving the previous deployment in place."
@@ -269,26 +304,61 @@ jobs:
             name=${name#example--}
             case "$name" in
               *--react-ui) target="_site/examples/${name%--react-ui}/react-ui" ;;
-              *)
-                target="_site/examples/$name"
-                write_redirect "$target/effect-ui/index.html" ../ "$name"
-                ;;
+              *) target="_site/examples/$name" ;;
             esac
             mkdir -p "$target"
             mv "$dir"/* "$target/index.html"
             rmdir "$dir"
           done
 
+          # curl_options shared by every fetch from the live site
+          curl_options=(--silent --show-error --location --connect-timeout 10
+            --max-time 120 --retry 3 --retry-all-errors)
+
+          # A 404 below counts as "not live" only once the site itself answers:
+          # the root redirect stub is part of every deployment
+          if ! curl "${curl_options[@]}" --fail --output /dev/null "${BASE_URL%/}/"; then
+            echo "::error::${BASE_URL%/}/ is not serving, so the pages to keep online cannot be told apart — leaving the previous deployment in place."
+            exit 1
+          fi
+
+          names=$(jq --exit-status --raw-output '.[].name' <<< "$EXAMPLES")
+          for name in $names; do
+            for page in index.html react-ui/index.html; do
+              file="_site/examples/$name/$page"
+              [ -f "$file" ] && continue
+              url="${BASE_URL%/}/examples/$name/$page"
+              mkdir -p "$(dirname "$file")"
+              if ! status=$(curl "${curl_options[@]}" \
+                --output "$file" --write-out '%{http_code}' "$url"); then
+                echo "::error::Could not fetch $url to keep it online — leaving the previous deployment in place."
+                exit 1
+              fi
+              case "$status" in
+                200)
+                  echo "::warning title=Kept the deployed $name/$page::This run produced no fresh report for it, so the live page stays as it is."
+                  ;;
+                404)
+                  rm "$file"
+                  echo "::warning title=No $name/$page yet::This run produced no report for it and none is live, so it stays offline until an analysis succeeds."
+                  ;;
+                *)
+                  echo "::error::Fetching $url to keep it online returned HTTP $status — leaving the previous deployment in place."
+                  exit 1
+                  ;;
+              esac
+            done
+            if [ -f "_site/examples/$name/index.html" ]; then
+              write_redirect "_site/examples/$name/effect-ui/index.html" ../ "$name"
+            fi
+          done
+
           repository_url="${{ github.server_url }}/${{ github.repository }}"
           write_redirect _site/index.html "$repository_url" "${{ github.repository }}"
           write_redirect _site/examples/index.html "$repository_url" "${{ github.repository }}"
 
+          find _site -type d -empty -delete
           find _site -type f | sort
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-        with:
-          enablement: true
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -304,3 +374,26 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+  catch-up:
+    name: Dispatch a follow-up run
+    needs: [analyze, deploy]
+    # A failed analysis is most often a scan that ran out of time with its
+    # progress cached (a fresh catalog of a heavy history takes several runs),
+    # so a follow-up run resumes it within hours instead of a week later. A
+    # failure that is not a timeout fails again within minutes, hence the cap.
+    # A job that hits its own timeout-minutes may end up cancelled, not failed
+    if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.analyze.result) && (inputs.catch-up-round || 0) < 3 }}
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the Examples workflow
+        # The concurrency group above queues it until this run has finished
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ROUND: ${{ inputs.catch-up-round || 0 }}
+        run: |
+          gh workflow run examples.yaml --ref "$GITHUB_REF_NAME" \
+            -f catch-up-round="$((ROUND + 1))"
