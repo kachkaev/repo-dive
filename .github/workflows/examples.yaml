@@ -5,8 +5,8 @@ name: Examples
 # from the current commit and exported as a self-contained HTML report, then
 # everything is deployed to GitHub Pages in a single pass.
 #
-# An example whose analysis fails keeps the page that is already deployed, so
-# no example ever turns into a 404. When any analysis fails, the run dispatches
+# An example whose analysis fails keeps the page that is live now instead of
+# turning into a 404. When any analysis fails, the run dispatches
 # a follow-up run (up to 3 in a row), which resumes the cached scans instead of
 # leaving them stale until the next weekly run.
 #
@@ -61,7 +61,10 @@ jobs:
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          # CI on main is the only job that saves the pnpm store: every saved
+          # copy takes ~300 MB of the repository's 10 GB cache, and the
+          # catalogs below, read only weekly, are the first to be evicted
+          save-cache: false
 
       - name: Run pnpm build
         run: pnpm build
@@ -232,6 +235,7 @@ jobs:
     # others keep the page that is live now (see Assemble the site)
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-26.04
+    timeout-minutes: 30
     permissions:
       pages: write
       id-token: write
@@ -265,7 +269,7 @@ jobs:
         # A deployment replaces the whole site, so an example this run has no
         # report for (its analysis failed or timed out) would go offline. Its
         # page is copied from the live site instead. Only an example that is
-        # not live yet may be left out; when the live site cannot be read, the
+        # not live now may be left out; when the live site cannot be read, the
         # step fails and the previous deployment stays in place
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
@@ -307,13 +311,25 @@ jobs:
             rmdir "$dir"
           done
 
-          for name in $(jq --raw-output '.[].name' <<< "$EXAMPLES"); do
+          # curl_options shared by every fetch from the live site
+          curl_options=(--silent --show-error --location --connect-timeout 10
+            --max-time 300 --retry 3 --retry-all-errors)
+
+          # A 404 below counts as "not live" only once the site itself answers:
+          # the root redirect stub is part of every deployment
+          if ! curl "${curl_options[@]}" --fail --output /dev/null "${BASE_URL%/}/"; then
+            echo "::error::${BASE_URL%/}/ is not serving, so the pages to keep online cannot be told apart — leaving the previous deployment in place."
+            exit 1
+          fi
+
+          names=$(jq --exit-status --raw-output '.[].name' <<< "$EXAMPLES")
+          for name in $names; do
             for page in index.html react-ui/index.html; do
               file="_site/examples/$name/$page"
               [ -f "$file" ] && continue
               url="${BASE_URL%/}/examples/$name/$page"
               mkdir -p "$(dirname "$file")"
-              if ! status=$(curl --silent --show-error --location --retry 3 \
+              if ! status=$(curl "${curl_options[@]}" \
                 --output "$file" --write-out '%{http_code}' "$url"); then
                 echo "::error::Could not fetch $url to keep it online — leaving the previous deployment in place."
                 exit 1
@@ -365,8 +381,9 @@ jobs:
     # A failed analysis is most often a scan that ran out of time with its
     # progress cached (a fresh catalog of a heavy history takes several runs),
     # so a follow-up run resumes it within hours instead of a week later. A
-    # failure that is not a timeout fails again within minutes, hence the cap
-    if: ${{ !cancelled() && needs.analyze.result == 'failure' && (inputs.catch-up-round || 0) < 3 }}
+    # failure that is not a timeout fails again within minutes, hence the cap.
+    # A job that hits its own timeout-minutes ends up cancelled, not failed
+    if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.analyze.result) && (inputs.catch-up-round || 0) < 3 }}
     runs-on: ubuntu-26.04
     permissions:
       actions: write
