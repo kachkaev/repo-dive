@@ -84,7 +84,7 @@ jobs:
           # The one job that saves the pnpm store, and only on main: each copy
           # takes ~300 MB of the repository's 10 GB Actions cache, and a copy
           # per pull request or per workflow evicts the example catalogs,
-          # which are read only weekly
+          # which are read only twice a week
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Load CSpell cache

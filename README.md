@@ -39,7 +39,7 @@ Live dashboards for a few popular repositories, produced by running the tool on 
 - [transformers](https://kachkaev.github.io/repo-dive/examples/transformers/) (Python, since 2018)
 - [vite](https://kachkaev.github.io/repo-dive/examples/vite/) (TypeScript, since 2020)
 
-Each one is a single self-contained HTML file exported with `repo-dive report` and redeployed weekly by [a scheduled workflow](.github/workflows/examples.yaml) — see [examples](examples/README.md) for how they are defined.
+Each one is a single self-contained HTML file exported with `repo-dive report` and redeployed twice a week by [a scheduled workflow](.github/workflows/examples.yaml) — see [examples](examples/README.md) for how they are defined.
 
 > [!NOTE]
 > The dashboard is built with [Effect UI](https://ui.effect.website/) since 0.22.0.
