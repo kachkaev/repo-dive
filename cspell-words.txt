@@ -27,6 +27,7 @@ dsl
 Dus
 EAV
 Effectful
+elif
 ENOENT
 env
 erl
@@ -45,6 +46,7 @@ gitinspector
 gitlink
 Gitlinks
 gitstats
+gnutimeout
 Gource
 GPT
 greppable
@@ -147,6 +149,7 @@ unparseable
 unscanned
 unstub
 utf
+uutils
 VCS
 VCSs
 visx
