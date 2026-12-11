@@ -313,7 +313,7 @@ jobs:
 
           # curl_options shared by every fetch from the live site
           curl_options=(--silent --show-error --location --connect-timeout 10
-            --max-time 300 --retry 3 --retry-all-errors)
+            --max-time 120 --retry 3 --retry-all-errors)
 
           # A 404 below counts as "not live" only once the site itself answers:
           # the root redirect stub is part of every deployment
@@ -382,7 +382,7 @@ jobs:
     # progress cached (a fresh catalog of a heavy history takes several runs),
     # so a follow-up run resumes it within hours instead of a week later. A
     # failure that is not a timeout fails again within minutes, hence the cap.
-    # A job that hits its own timeout-minutes ends up cancelled, not failed
+    # A job that hits its own timeout-minutes may end up cancelled, not failed
     if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.analyze.result) && (inputs.catch-up-round || 0) < 3 }}
     runs-on: ubuntu-26.04
     permissions:
