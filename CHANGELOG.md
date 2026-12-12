@@ -1,5 +1,15 @@
 # repo-dive
 
+## 0.22.3
+
+### Patch Changes
+
+- [#462](https://github.com/kachkaev/repo-dive/pull/462) [`be55184`](https://github.com/kachkaev/repo-dive/commit/be55184c9bd4525e89dc70ac021249e8443e5722) - Apply the GitHub Action's scan time limit on Ubuntu 26.04 runners. Their `timeout` comes from uutils, so the action ran the scan with no limit, and a long scan could hit the job's own timeout before the catalog cache was saved. The action now uses GNU's `gnutimeout` where it is installed, so a scan that runs out of time stops cleanly and, with the cache on, its progress is kept for the next run.
+
+- [#445](https://github.com/kachkaev/repo-dive/pull/445) [`45fb10e`](https://github.com/kachkaev/repo-dive/commit/45fb10e15f41d22116ccdf53544607283403681f) - Serve the local dashboard with Effect's HTTP server. A missing asset or a folder such as `/assets` now answers 404 rather than the app shell, and assets get ETags, so a reload can answer 304.
+
+- [#442](https://github.com/kachkaev/repo-dive/pull/442) [`88974f4`](https://github.com/kachkaev/repo-dive/commit/88974f403bec363c340cfed5f516008bbdba01ee) - Report file-system failures with their reason and path. A catalog, index, ignore-file or report file that cannot be read or written now fails with, for example, `PermissionDenied: FileSystem.writeFile (/path/to/file)` rather than a message starting `An error occurred in Effect.tryPromise`; a failure with no specific reason, such as a full disk, still includes the system's explanation. A catalog file that is not valid JSON now names itself. The dashboard server also no longer crashes on a request for a folder or for a malformed URL such as `//`.
+
 ## 0.22.2
 
 ### Patch Changes
