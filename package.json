@@ -99,7 +99,7 @@
     "@types/d3-shape": "3.2.0",
     "@types/node": "26.6.5",
     "@types/picomatch": "4.0.3",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
     "@visx/axis": "4.0.0",
