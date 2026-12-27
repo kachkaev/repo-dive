@@ -44,7 +44,8 @@ Bare `repo-dive` with no subcommand runs `scan` + `index` + `dashboard` in seque
 ## Conventions
 
 - `--repo` defaults to the current directory; the repo root is resolved via `git rev-parse --show-toplevel`.
-- All commands are non-interactive by default and safe to run in scripts; anything destructive (e.g. `--rebuild`) is explicit.
+- Commands never prompt and are safe to run in scripts, except for `gc`, the one that deletes collected data.
+  It asks what to remove unless a flag names it, and asks for confirmation unless given `--yes` or `--dry-run`.
 - Structured output (`--json`) for machine consumption where it makes sense.
 - Exit code 0 on success, 1 on user-facing errors (not a repo, git missing), with messages on stderr.
 

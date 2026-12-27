@@ -1,11 +1,10 @@
 # Catalog
 
-_Draft.
-The catalog is the on-disk home of everything repo-dive derives from a repository._
+_The catalog is the on-disk home of everything repo-dive derives from a repository._
 
 ## Location
 
-A dot-folder at the root of the analyzed repository:
+A dot-folder at the root of the analyzed repository, unless [`catalog.dir`](07-config.md#catalogdir) says otherwise:
 
 ```text
 <repo>/.repo-dive/
@@ -14,7 +13,8 @@ A dot-folder at the root of the analyzed repository:
 - Lives inside the repo so that the derived data travels with the working copy and is trivially discoverable, but is **never committed**: the catalog self-ignores.
   Creating it writes `.repo-dive/.gitignore` containing `*`, so the analyzed repo's own `.gitignore` is left untouched (the zero-touch option, chosen over appending `/.repo-dive/` to it).
 - Folder name follows the package name, settled as `repo-dive` (see [open questions](06-open-questions.md#naming)); a catalog left by the former name, `.repo-insighter/`, is detected and reported rather than silently ignored.
-  Relocation (an `--out` flag or an environment variable, e.g. to put a huge repo's catalog on an external disk) is not implemented — the catalog always sits at the repo root.
+- The `catalog.dir` config key relocates it, e.g. to put a huge repo's catalog on an external disk.
+  There is no flag or environment variable for this.
 
 ## Layout
 
@@ -61,11 +61,12 @@ CREATE TABLE blob_results (
 
 - **Keying.** A row is identified by collector name, cache fingerprint and blob sha.
   The fingerprint is the very same `cacheKey` written into `collector.json` (see the design notes below), so the cache is namespaced per (collector version, relevant config) and invalidates in lockstep with per-commit outputs: bumping a collector's version or changing the config it depends on moves it to a fresh namespace, and the previous namespace's rows simply stop being read.
-- **Who writes it.** Only content-scanning `tree` collectors, through two shared helpers: `scanTreeWithBlobCache` (every source file, 2 MiB blob cap — used by `directives` and `todo-comments`) and `scanTreeFilesWithBlobCache` (path-selected files, 32 MiB cap — used by `dependencies` for lockfiles).
+- **Who writes it.** Only content-scanning `tree` collectors, through two shared helpers: `scanTreeWithBlobCache` (every source file, 2 MiB blob cap — used by `languages`, `directives` and `todo-comments`) and `scanTreeFilesWithBlobCache` (path-selected files, 32 MiB cap — used by `dependencies` for lockfiles and `package.json` manifests).
   Both take the fingerprint from the `cacheKey` on their collect context, so a collector never invents its own namespace.
 - **Three levels.** A lookup checks an in-process memo of already-parsed results first, then this table, and only then reads the blobs nobody has seen — all missing blobs of a commit in a single `git cat-file --batch`. The memo is bounded and cleared wholesale when it overflows.
 - **Schema versioning.** `PRAGMA user_version` records the table shape. On a mismatch `blob_results` is dropped and recreated rather than migrated: every row is derived from content that is still in the object database.
-- **Not garbage-collected.** `gc` operates on `commits/` only; nothing prunes `blob_results`, so rows of superseded fingerprints and of blobs no longer reachable accumulate. Removing `cache/` by hand is safe and the only cleanup available today.
+- **Garbage collection.** `gc --stale` deletes the rows whose fingerprint no longer matches any registered collector and compacts the file.
+  Rows under a live fingerprint stay even when their blob has left the repository (see [open questions](06-open-questions.md#catalog)); removing `cache/` by hand is safe and clears those too.
 
 See [collectors](04-collectors.md#content-caching) for how a collector opts into this.
 
@@ -73,7 +74,7 @@ See [collectors](04-collectors.md#content-caching) for how a collector opts into
 
 - **Per-commit, per-collector folders** make the catalog greppable and debuggable by hand — a design goal in itself. Raw outputs are the source of truth; everything under `index/` can be deleted and rebuilt.
 - **`collector.json` sidecar** records the collector version and a `cacheKey` — a short fingerprint (sha256, 12 hex) over the version and the slice of config the collector depends on (`Collector.cacheConfig`).
-  This is what makes incrementality and cache invalidation possible: a (commit, collector) pair whose sidecar carries the current `cacheKey` is done.
+  This is what makes incrementality and cache invalidation possible: a (commit, collector) pair whose sidecar carries the current `cacheKey` is done (collectors that read source files also need a matching stamp, see [incrementality](04-collectors.md#incrementality)).
   Bumping a collector's version or changing the config it depends on changes the fingerprint and invalidates only that collector's outputs; config that only affects `normalize` is deliberately excluded, since `index` re-normalizes every time.
   The same `cacheKey` namespaces the [blob cache](#blob-cache), so it invalidates in lockstep.
 - **Sharding**: repos with 100k+ commits would strain some filesystems with flat `commits/<sha>/`.
@@ -86,6 +87,7 @@ See [collectors](04-collectors.md#content-caching) for how a collector opts into
   A catalog left by the tool's former name (`.repo-insighter/`) is detected in the same spot and reported with the `mv` that preserves it.
 - **Concurrency**: nothing guards against two concurrent `scan` runs interleaving writes today.
   A lock file in the catalog is the intended fix (mechanism TBD).
-- **Reclaiming space**: `gc` is the only thing that deletes from the catalog, and it deletes only what can be proven dead — commit folders git can no longer reach, tree snapshots stored off the lineages (HEAD's first-parent chain plus the histories absorbed by founding grafts — see [collectors](04-collectors.md#sampling)), and outputs (plus the blob-cache entries beside them) whose `cacheKey` no longer matches any registered collector.
+- **Reclaiming space**: `gc` is the only thing that deletes from the catalog, and left to its own judgment it deletes only what can be proven dead — commit folders git can no longer reach, tree snapshots stored off the lineages (HEAD's first-parent chain plus the histories absorbed by founding grafts — see [collectors](04-collectors.md#sampling)), and outputs (plus the blob-cache entries beside them) whose `cacheKey` no longer matches any registered collector.
+  On request (`--collectors`) it also drops every output of the collectors named.
   Everything it removes can be produced again by a re-`scan`, so a mistaken `gc` costs time rather than data.
   See [the CLI surface](02-cli.md) for the flags.

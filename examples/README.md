@@ -40,4 +40,4 @@ Where the emails disagree on a spelling, the name is the one on the person's Git
 ## Trying a repository first
 
 To size up a candidate without cloning anything locally, run the [report workflow](../.github/workflows/report.yaml) from the Actions tab with the repository's clone URL.
-It uploads the self-contained report as a non-zipped artifact, so once the run finishes, `index.html` opens right in the browser from the run page.
+It uploads the self-contained report as a non-zipped artifact, so once the run finishes, `report--<repository name>.html` (`report--<repository name>--react-ui.html` for the React dashboard) opens right in the browser from the run page.
