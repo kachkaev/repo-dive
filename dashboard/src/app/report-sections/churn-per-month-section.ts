@@ -17,14 +17,12 @@ import { commitKindsOf } from "./shared/commit-kinds.ts";
 import { monthlyRowsOf } from "./shared/monthly-buckets.ts";
 import type { ReportSection } from "./shared/report-section.ts";
 
-const churnPerMonthHeading = (
-  annotation: string | undefined,
-): SectionHeading => ({
+const churnPerMonthHeading = (data: DashboardData): SectionHeading => ({
   id: "churn-per-month",
   title: "Churn per month",
   subtitle:
     "lines added and deleted, months bucketed by the author's date so they line up with the survival cohorts; hatched = lines added by AI-assisted commits",
-  annotation,
+  annotation: data.config?.charts?.annotations?.["churn-per-month"],
 });
 
 /**
@@ -85,9 +83,7 @@ export const ChurnPerMonthSection = Html.component({
   view: (h, model) => {
     const { data } = h.props;
     return Section(h, {
-      ...churnPerMonthHeading(
-        data.config?.charts?.annotations?.["churn-per-month"],
-      ),
+      ...churnPerMonthHeading(data),
       controls: [
         KindFilterControl(h, {
           key: "kind-filter",
@@ -115,8 +111,6 @@ export const ChurnPerMonthSection = Html.component({
 
 export const churnPerMonthSectionOf = (data: DashboardData): ReportSection => ({
   id: "churn-per-month",
-  skeleton: churnPerMonthHeading(
-    data.config?.charts?.annotations?.["churn-per-month"],
-  ),
+  skeleton: churnPerMonthHeading(data),
   view: (h, key) => ChurnPerMonthSection(h, { key, props: { data } }),
 });

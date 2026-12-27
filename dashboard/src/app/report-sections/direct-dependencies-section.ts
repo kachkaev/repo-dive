@@ -33,14 +33,12 @@ const directDependenciesChartOf = cachedBy((data: DashboardData) => ({
   colors: ["var(--series-1)", "var(--series-3)", "var(--series-6)"],
 }));
 
-const directDependenciesHeading = (
-  annotation: string | undefined,
-): SectionHeading => ({
+const directDependenciesHeading = (data: DashboardData): SectionHeading => ({
   id: "direct-dependencies",
   title: "Direct dependencies over time",
   subtitle:
     "dependencies, devDependencies and optionalDependencies declared across all package.json files at each commit",
-  annotation,
+  annotation: data.config?.charts?.annotations?.["direct-dependencies"],
 });
 
 /**
@@ -99,9 +97,7 @@ const DirectDependenciesSection = Html.component({
       (row) => row.manifestCount !== undefined,
     );
     return Section(h, {
-      ...directDependenciesHeading(
-        h.props.data.config?.charts?.annotations?.["direct-dependencies"],
-      ),
+      ...directDependenciesHeading(h.props.data),
       controls: [
         PercentControl(h, {
           key: "percent",
@@ -141,9 +137,7 @@ export const directDependenciesSectionOf = (
   )
     ? {
         id: "direct-dependencies",
-        skeleton: directDependenciesHeading(
-          data.config?.charts?.annotations?.["direct-dependencies"],
-        ),
+        skeleton: directDependenciesHeading(data),
         view: (h, key) =>
           DirectDependenciesSection(h, { key, props: { data } }),
       }

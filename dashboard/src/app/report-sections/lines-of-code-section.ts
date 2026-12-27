@@ -12,10 +12,7 @@ export const linesOfCodeSectionOf = (
         // This chart sits above the scroll cut, so its heading is the first
         // thing a reload shows: the placeholder carries that real heading
         // from the very first paint, where ghost bars would flash into text.
-        skeleton: {
-          ...linesTimelineHeading,
-          annotation: data.config?.charts?.annotations?.["lines-of-code"],
-        },
+        skeleton: linesTimelineHeading(data),
         view: (h, key) =>
           LinesTimeline(h, { key, data, maxContributorsInCharts }),
       }
