@@ -112,7 +112,7 @@ export type StackedChart = {
  * invisible ASCII unit separator, so no real group name can collide with a
  * group+year key.
  */
-const yearBandSeparator = "";
+const yearBandSeparator = "\u{1F}";
 
 /**
  * Sum of a value record — a group's living units across its year bands, a
