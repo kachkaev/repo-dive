@@ -15,6 +15,8 @@ import {
   normalizeContributorName,
   type ResolvedConfig,
 } from "./config.ts";
+import { resolveRepoRoot } from "./git.ts";
+import { listCommits } from "./git-history.ts";
 import { warnAboutIgnoreFiles } from "./ignore-files.ts";
 import {
   composeLineageSeries,
@@ -25,8 +27,8 @@ import { parseIdentity } from "./indexing/parse-identity.ts";
 import { readMailmap } from "./indexing/read-mailmap.ts";
 import { readRemoteUrl } from "./indexing/remote.ts";
 import { languageOfExtension } from "./languages.ts";
+import { listLineages } from "./lineages.ts";
 import { parseJsonOrUndefined } from "./parse-json-or-undefined.ts";
-import { listCommits, listLineages, resolveRepoRoot } from "./scan.ts";
 
 class NoCollectedCommitsError extends Schema.TaggedError<NoCollectedCommitsError>()(
   "NoCollectedCommitsError",

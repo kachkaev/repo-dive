@@ -19,8 +19,8 @@ import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
 import type { DashboardUi } from "./dashboard-ui-flag.ts";
+import { resolveRepoRoot } from "./git.ts";
 import { pathExists } from "./path-exists.ts";
-import { resolveRepoRoot } from "./scan.ts";
 
 export class DashboardUnavailableError extends Schema.TaggedError<DashboardUnavailableError>()(
   "DashboardUnavailableError",

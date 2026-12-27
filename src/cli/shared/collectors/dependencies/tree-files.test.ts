@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,17 +8,8 @@ import { Effect } from "effect";
 
 import { getBlobCache } from "../../blob-cache.ts";
 import { listTreeBlobs, type TreeBlob } from "../../git.ts";
+import { git } from "../../git-repo-fixture.ts";
 import { scanTreeFilesWithBlobCache } from "./tree-files.ts";
-
-function git(cwd: string, ...args: readonly string[]) {
-  const result = spawnSync(
-    "git",
-    ["-c", "user.email=test@example.com", "-c", "user.name=Test", ...args],
-    { cwd, encoding: "utf8" },
-  );
-  expect(result.status, result.stderr).toBe(0);
-  return result.stdout.trim();
-}
 
 // A matched file whose scan yields undefined (e.g. a package.json that isn't a
 // JSON object) must not break the blob-cache write — JSON.stringify(undefined)
@@ -30,7 +20,7 @@ it.effect(
     const repoPath = mkdtempSync(path.join(os.tmpdir(), "repo-dive-tf-"));
 
     return Effect.gen(function* () {
-      git(repoPath, "init", "-b", "main");
+      git(repoPath, ["init", "-b", "main"]);
       writeFileSync(
         path.join(repoPath, "package.json"),
         JSON.stringify({ dependencies: { a: "^1" } }),
@@ -38,9 +28,9 @@ it.effect(
       // Valid JSON, but an array — the kind of package.json a scan skips.
       mkdirSync(path.join(repoPath, "fixture"));
       writeFileSync(path.join(repoPath, "fixture", "package.json"), "[]");
-      git(repoPath, "add", ".");
-      git(repoPath, "commit", "-m", "Add manifests");
-      const sha = git(repoPath, "rev-parse", "HEAD");
+      git(repoPath, ["add", "."]);
+      git(repoPath, ["commit", "-m", "Add manifests"]);
+      const sha = git(repoPath, ["rev-parse", "HEAD"]);
 
       const results = yield* scanTreeFilesWithBlobCache({
         repoRoot: repoPath,
@@ -96,11 +86,11 @@ it.effect(
     const repoPath = mkdtempSync(path.join(os.tmpdir(), "repo-dive-tf-"));
 
     return Effect.gen(function* () {
-      git(repoPath, "init", "-b", "main");
+      git(repoPath, ["init", "-b", "main"]);
       writeFileSync(path.join(repoPath, "package.json"), "{}");
-      git(repoPath, "add", ".");
-      git(repoPath, "commit", "-m", "Add manifest");
-      const sha = git(repoPath, "rev-parse", "HEAD");
+      git(repoPath, ["add", "."]);
+      git(repoPath, ["commit", "-m", "Add manifest"]);
+      const sha = git(repoPath, ["rev-parse", "HEAD"]);
       const [real] = yield* listTreeBlobs(repoPath, sha);
       expect(real).toBeDefined();
 

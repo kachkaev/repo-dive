@@ -131,6 +131,31 @@ export const runCommandBytes = Effect.fn("runCommandBytes")(function* (
   return result;
 }, Effect.scoped);
 
+class NotAGitRepositoryError extends Schema.TaggedError<NotAGitRepositoryError>()(
+  "NotAGitRepositoryError",
+  {
+    repoPath: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Not a git repository: ${this.repoPath}`;
+  }
+}
+
+export const resolveRepoRoot = (
+  repoPath: string,
+): Effect.Effect<
+  string,
+  NotAGitRepositoryError | PlatformError.PlatformError,
+  ChildProcessSpawner.ChildProcessSpawner
+> =>
+  runGit(["-C", repoPath, "rev-parse", "--show-toplevel"]).pipe(
+    Effect.map((stdout) => stdout.trim()),
+    Effect.catchTag("GitCommandError", () =>
+      Effect.fail(new NotAGitRepositoryError({ repoPath })),
+    ),
+  );
+
 /** One file in a commit's tree. */
 export type TreeBlob = {
   readonly blobSha: string;

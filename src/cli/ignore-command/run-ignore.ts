@@ -4,12 +4,12 @@ import { Console, Effect, type FileSystem } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { loadConfig } from "../shared/config.ts";
+import { resolveRepoRoot } from "../shared/git.ts";
 import {
   addIgnoreEntry,
   checkIgnoreFiles,
   ignoreEntryFor,
 } from "../shared/ignore-files.ts";
-import { resolveRepoRoot } from "../shared/scan.ts";
 
 /**
  * Lists the catalog in every ignore file at the repository root that needs it,

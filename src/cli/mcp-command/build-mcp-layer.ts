@@ -5,8 +5,8 @@ import type { ChildProcessSpawner } from "effect/process";
 
 import packageJson from "../../../package.json" with { type: "json" };
 import { loadConfig } from "../shared/config.ts";
+import { resolveRepoRoot } from "../shared/git.ts";
 import { query, QueryError } from "../shared/query.ts";
-import { resolveRepoRoot } from "../shared/scan.ts";
 
 const queryTool = Tool.make("query", {
   description:

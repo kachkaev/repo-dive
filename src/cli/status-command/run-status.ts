@@ -8,21 +8,15 @@ import {
   isCollected,
   legacyCatalogHint,
 } from "../shared/catalog.ts";
-import {
-  builtInCollectors,
-  collectorCacheKey,
-  describesTreeState,
-} from "../shared/collectors.ts";
+import { builtInCollectors, collectorCacheKey } from "../shared/collectors.ts";
+import { commitsToCover } from "../shared/commits-to-cover.ts";
 import { loadConfig } from "../shared/config.ts";
+import { resolveRepoRoot } from "../shared/git.ts";
+import { listCommits } from "../shared/git-history.ts";
 import { warnAboutIgnoreFiles } from "../shared/ignore-files.ts";
+import { listLineages } from "../shared/lineages.ts";
 import { pathExists } from "../shared/path-exists.ts";
-import { sampleCommits, samplingLabel } from "../shared/sampling.ts";
-import {
-  listCommits,
-  listLineages,
-  resolveRepoRoot,
-  sampleTreeCommits,
-} from "../shared/scan.ts";
+import { samplingLabel } from "../shared/sampling.ts";
 
 export const runStatus = Effect.fn("runStatus")(function* ({
   repoPath,
@@ -63,18 +57,13 @@ export const runStatus = Effect.fn("runStatus")(function* ({
   for (const collector of builtInCollectors) {
     // Count against what the collector is actually meant to cover: a monthly
     // collector on a busy repo is complete at a handful of commits, and
-    // reporting it as `1/45` reads as barely started. Snapshot collectors
-    // are only ever scanned on the lineages — sampled per lineage, exactly
-    // the way `scan` plans them — so counting them against off-mainline
-    // commits (or pooling parallel lineages into one sample) would keep
-    // them short of their target however often `scan` is run.
-    const targetShas = describesTreeState(collector)
-      ? sampleTreeCommits(lineages, commits, collector.defaultSampling)
-      : new Set(
-          sampleCommits(commits, collector.defaultSampling).map(
-            (commit) => commit.hash,
-          ),
-        );
+    // reporting it as `1/45` reads as barely started.
+    const targetShas = commitsToCover({
+      collector,
+      lineages,
+      commits,
+      policy: collector.defaultSampling,
+    });
     const cacheKey = collectorCacheKey(collector, config);
     const flags = yield* Effect.forEach(
       [...targetShas],
