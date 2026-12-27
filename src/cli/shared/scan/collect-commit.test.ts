@@ -4,13 +4,19 @@ import path from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { openCatalog } from "../catalog.ts";
 import type { Collector } from "../collectors.ts";
 import { createFilePurposes } from "../file-purposes.ts";
 import { commitFile, git } from "../git-repo-fixture.ts";
 import { collectCommit } from "./collect-commit.ts";
+
+class StubError extends Schema.TaggedError<StubError>()("StubError", {}) {
+  override get message(): string {
+    return "no luck";
+  }
+}
 
 const collectorOf = (
   name: string,
@@ -46,7 +52,7 @@ it.effect("runs every collector, whatever another one's failure", () => {
             existsSync(path.join(worktreePath, "a.txt")),
         }),
       ),
-      collectorOf("broken", "tree", () => Effect.fail(new Error("no luck"))),
+      collectorOf("broken", "tree", () => Effect.fail(new StubError())),
       collectorOf("direct", "log", ({ worktreePath }) =>
         Effect.succeed({ checkedOut: worktreePath !== undefined }),
       ),

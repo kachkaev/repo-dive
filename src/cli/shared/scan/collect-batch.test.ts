@@ -4,12 +4,18 @@ import path from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { openCatalog } from "../catalog.ts";
 import type { Collector } from "../collectors.ts";
 import { createFilePurposes } from "../file-purposes.ts";
 import { collectBatch } from "./collect-batch.ts";
+
+class StubError extends Schema.TaggedError<StubError>()("StubError", {}) {
+  override get message(): string {
+    return "git went away";
+  }
+}
 
 const collectorOf = (
   batch: NonNullable<Collector["collectBatch"]>,
@@ -87,9 +93,7 @@ it.effect("leaves the commits a batch had no output for", () =>
 it.effect("leaves every commit when the batch fails, and says why", () =>
   withBatchRunner((runBatch) =>
     Effect.gen(function* () {
-      const collector = collectorOf(() =>
-        Effect.fail(new Error("git went away")),
-      );
+      const collector = collectorOf(() => Effect.fail(new StubError()));
 
       expect(yield* runBatch(collector)).toStrictEqual({
         run: 0,
