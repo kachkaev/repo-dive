@@ -12,7 +12,8 @@ export const extensionOf = (filePath: string): string => {
  * every language-shaped view: the `languages` collector labels its per-file
  * line counts with it, `indexing` relabels the survival and file-count
  * breakdowns with it, and its key set is what the built-in file purpose rules
- * treat as source (see `file-purposes.ts`).
+ * treat as source (see `file-purposes.ts`) — so adding or removing a key also
+ * takes a bump of `builtInRulesVersion`.
  *
  * Classifying by extension is an approximation — a real classifier reads the
  * file — but it is the same approximation everywhere, so every view of a repo
