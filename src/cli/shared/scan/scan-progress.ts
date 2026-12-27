@@ -11,6 +11,30 @@ export const formatElapsed = (milliseconds: number): string => {
     : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 };
 
+/**
+ * A scan's remaining time at the precision an estimate deserves: seconds only
+ * while under a minute, whole minutes from then on (`~1m`, not `~1m 52s`).
+ */
+export const formatTimeLeft = (seconds: number): string =>
+  seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m`;
+
+/** The pace so far and what it promises: `12/s, ~3m left`. */
+export const formatPace = ({
+  processed,
+  total,
+  elapsedMs,
+}: {
+  readonly processed: number;
+  readonly total: number;
+  readonly elapsedMs: number;
+}): string => {
+  const rate = processed / Math.max(1, elapsedMs / 1000);
+  const remainingSeconds = Math.round(
+    (total - processed) / Math.max(0.01, rate),
+  );
+  return `${Math.round(rate)}/s, ~${formatTimeLeft(remainingSeconds)} left`;
+};
+
 export type ScanProgress = {
   /** Prints a line, which also counts as the scan having said something. */
   readonly log: (line: string) => Effect.Effect<void>;

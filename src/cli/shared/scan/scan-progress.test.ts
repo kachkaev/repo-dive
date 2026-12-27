@@ -4,6 +4,8 @@ import { TestClock, TestConsole } from "effect/testing";
 
 import {
   formatElapsed,
+  formatPace,
+  formatTimeLeft,
   heartbeatIntervalMs,
   type ScanProgress,
   withScanProgress,
@@ -15,6 +17,24 @@ test("formatElapsed keeps the seconds of a duration being watched", () => {
   expect(formatElapsed(60_000)).toBe("1m 0s");
   expect(formatElapsed(150_000)).toBe("2m 30s");
   expect(formatElapsed(3_600_000)).toBe("60m 0s");
+});
+
+test("formatTimeLeft drops the seconds once a minute or more is left", () => {
+  expect(formatTimeLeft(0)).toBe("0s");
+  expect(formatTimeLeft(59)).toBe("59s");
+  expect(formatTimeLeft(60)).toBe("1m");
+  expect(formatTimeLeft(112)).toBe("1m");
+  expect(formatTimeLeft(88_755)).toBe("1479m");
+});
+
+test("formatPace projects the pace so far onto what is left", () => {
+  expect(formatPace({ processed: 250, total: 1000, elapsedMs: 10_000 })).toBe(
+    "25/s, ~30s left",
+  );
+  // Under a second in, the pace is taken as if a whole second had passed.
+  expect(formatPace({ processed: 250, total: 500, elapsedMs: 0 })).toBe(
+    "250/s, ~1s left",
+  );
 });
 
 /** Gives woken fibers the moment they need to print, on the real clock. */
