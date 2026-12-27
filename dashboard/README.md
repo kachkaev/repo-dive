@@ -8,16 +8,16 @@ This build is the default since 0.22.0.
 React stays as a fallback: the CLI serves or exports it with `--ui react` on the bare pipeline, `dashboard` and `report`, and the GitHub Action takes `ui: react`.
 While both exist, they are kept in step: a change made in one dashboard is carried over to the other.
 
-Every chart and section is ported (see the [checklist](#port-checklist)).
-This README is the guide to how the port is put together and how to carry a change from one dashboard to the other.
+This README is the guide to how this dashboard is put together, how to change it, and how to carry a change from one dashboard to the other.
 Read it with the other dashboard's counterpart of the file you are changing open next to it.
 
 ## Ground rules
 
 - **The two dashboards know nothing of each other.**
   Nothing here imports from `../dashboard-react`, and nothing there imports from here, so either folder can be deleted along with a few lines of CLI and config.
-  Pure logic the React app has (`data.ts`, `format.ts`, `history-range.ts`, `stacked-series.ts`, …) is **copied** here with its tests, on purpose.
-  Copy a helper verbatim when a chart needs it; don't refactor it while porting.
+  Pure logic both need (`format.ts`, `history-range.ts`, `stacked-series.ts`, …) is **copied** with its tests, on purpose, and so is `styles.css`.
+  Edit both copies in the same change: [`tests/dashboard-copies.test.ts`](../tests/dashboard-copies.test.ts) lists the files that must stay byte-identical and fails when one drifts.
+  Add a new verbatim copy to its list, and delete the test together with either dashboard.
 - **Same markup, same classes.**
   `src/styles.css` is a verbatim copy of the React one, and every element carries the classes and `data-*` attributes its React counterpart renders, so the pixels match.
   When the React code computes a class with `cn(...)`, inspect the rendered DOM and paste the merged class string; `pnpm fix:eslint` then sorts it.
@@ -42,7 +42,9 @@ It listens on port 5198, one below `pnpm dev:dashboard-react`, so both can run s
 
 ## File layout
 
-The tree mirrors `../dashboard-react/src` file for file, in kebab-case and following the [fractal tree](../.agents/skills/fractal-tree-file-structure/SKILL.md) rules: `foo.tsx` there is `foo.ts` here, and a folder belongs to the file of the same name.
+The tree follows the [fractal tree](../.agents/skills/fractal-tree-file-structure/SKILL.md) rules, so a folder belongs to the file of the same name, and mirrors `../dashboard-react/src`: `foo.tsx` there is `foo.ts` here.
+Where React keeps a chart or all the sections in one long file, this tree splits it into a folder: look for the counterpart of `activity-calendar/strip-layout.ts` in `activity-calendar.tsx`, and of a section in `report-sections.tsx`.
+Tests sit next to what they test and are mostly left out below.
 
 ```text
 src/
@@ -51,35 +53,56 @@ src/
 ├── app.ts                          # App: loads dashboard.json, header, stat tiles, ReportSections
 ├── data.ts                         # dashboard.json types (copied) + the LoadDashboardData query
 ├── styles.css                      # verbatim copy
+├── vite-env.d.ts                   # Vite's client types
 └── app/
-    ├── report-header.ts            # ported
+    ├── report-header.ts            # the page's title, dates and links
     ├── report-sections.ts          # the list of sections, revealed one per frame
     ├── report-sections/
     │   ├── <name>-section.ts       # one file per section: heading, controls, chart call
     │   ├── history-range-select.ts # the kit's Select over the history ranges
     │   ├── frame-ticks.ts          # the reveal's clock: animation frames, or a task loop while hidden or stalled
     │   ├── contributors-in-range.ts (+ test, copied)
-    │   └── shared/                 # what several sections share: ReportSection, ranges, kinds, monthly buckets, decimate
+    │   └── shared/                 # what several sections share
+    │       ├── report-section.ts   # the ReportSection type
+    │       ├── history-ranges.ts, monthly-buckets.ts, commit-kinds.ts # derived from data, cached
+    │       └── linters.ts, decimate.ts, repo-start-ms.ts
     ├── bar-list.ts                 # the simplest chart: a view function
     ├── contributor-bars.ts         # a view function too
-    ├── activity-calendar.ts (+ activity-calendar/)  # CommitCalendar
-    ├── diverging-bars.ts (+ diverging-bars/)        # DivergingBars (churn)
-    ├── time-stack-chart.ts (+ time-stack-chart/)    # TimeSeriesChart: area, bar and line
-    ├── survival-timeline.ts (+ survival-timeline/)  # SurvivalTimeline on TimeSeriesChart, with its controls
-    ├── lines-timeline.ts, files-timeline.ts         # SurvivalTimeline for lines of code and number of files
+    ├── activity-calendar.ts        # CommitCalendar
+    ├── activity-calendar/
+    │   ├── calendar-layout.ts      # calendarOf: everything the calendar draws, cached per input
+    │   ├── day-totals.ts, intensity-levels.ts, strip-layout.ts, captions.ts # the pure logic it puts together
+    │   ├── calendar-strip.ts       # draws one strip of months
+    │   ├── cell-stack.ts           # what one cell of a strip stacks
+    │   └── commit-fixture.ts       # commits for the calendar's tests
+    ├── diverging-bars.ts           # DivergingBars (churn)
+    ├── diverging-bars/diverging-layout.ts # its scales, ticks and bar positions
+    ├── time-stack-chart.ts         # TimeSeriesChart: area, bar and line
+    ├── time-stack-chart/
+    │   ├── chart-marks.ts, hover-tooltip.ts, legend-state.ts
+    │   └── shared/                 # geometry.ts, schemas.ts
+    ├── survival-timeline.ts        # SurvivalTimeline on TimeSeriesChart, with its controls
+    ├── survival-timeline/
+    │   ├── survival-variants.ts    # the rows and series of each split and shading
+    │   ├── year-bands.ts           # age shading: one band per year
+    │   └── survival-timeline-fixture.ts # props for its tests
+    ├── lines-timeline.ts, files-timeline.ts # SurvivalTimeline for lines of code and number of files
     └── shared/
         ├── @ui-primitive/          # tooltip, select, toggle-group, scroll-area: kit parts with the shadcn classes; shared/top-layer-reset-class.ts
-        ├── primitives.ts           # Section, SectionSkeleton, StatTile, DataTable
+        ├── primitives.ts           # Section, SectionSkeleton, StatTile, Legend, DataTable
+        ├── segmented-control.ts    # SegmentedControl, PercentControl
         ├── cn.ts                   # cn: joins class strings (no tailwind-merge) so the linter sees them
         ├── cached-by.ts            # cachedBy: derived data cached per key object (+ further arguments), one slot per key
         ├── axes.ts                 # visx's GridRows, AxisLeft and AxisBottom as view functions
         ├── contributor-kinds.ts    # kinds, their colors and labels, KindFilterControl, the kind Schemas
         ├── history-range-schema.ts # HistoryRangeSchema, for props and Models
-        ├── markdown.ts, icons.ts, format.ts, history-range.ts, stacked-series.ts, …
+        ├── bar-path.ts, category-colors.ts, format.ts, history-range.ts, stacked-series.ts, time-axis.ts # verbatim copies
+        ├── survival-colors.ts      # copied, but for one import path
+        ├── markdown.ts, icons.ts, crosshair-line.ts
         ├── measure-width.ts        # MeasureWidth mount (the React useMeasuredWidth)
         ├── track-pointer.ts        # TrackPointer mount (the React charts' onMouseMove)
-        ├── crosshair-line.ts, bar-path.ts, time-axis.ts, category-colors.ts, survival-colors.ts
-        └── dashboard-data-fixture.ts # a small dashboard.json for tests
+        ├── dashboard-data-fixture.ts # a small dashboard.json for tests
+        └── eventually.ts           # retries an assertion, for tests in a real host
 ```
 
 A chart lives where the React one lives (`app/time-stack-chart.ts`, `app/activity-calendar.ts`, …), with any helpers it alone needs in a folder of the same name, and its section file calls it.
@@ -94,14 +117,17 @@ A chart lives where the React one lives (`app/time-stack-chart.ts`, `app/activit
 - `ReportSections` lists every section in reading order (`reportSectionsOf`, built once per data) and reveals one per frame, showing the next section's heading over a spinner meanwhile, like the React `RevealSequentially`.
   The frames come from `frame-ticks.ts`: animation frames while the page is shown, and a `MessageChannel` task loop while it is hidden, which browsers don't throttle the way they throttle timers, so a report opened in a background tab is complete when shown.
   On a shown page, a frame that doesn't come within 100 ms (in an embedded webview out of sight, a covered window, or after a long task) hands the ticks to the task loop until that frame arrives, so the reveal always finishes and goes back to frames once they come.
-- Each section lives in `report-sections/<name>-section.ts` and exports one `<name>SectionOf(data: DashboardData)` that returns a `ReportSection` (or `undefined` when the repo has nothing for it):
+- Each section lives in `report-sections/<name>-section.ts` and exports one `<name>SectionOf(data)` that returns a `ReportSection`, or `undefined` when the repo has nothing for it.
+  The lines of code, number of files and contributors sections take a second argument, `maxContributorsInCharts`.
+  A `ReportSection` has:
   - `id`: the section's chart annotation id, which also keys its node.
-  - `skeleton`: the heading the reveal shows before the section arrives.
+  - `skeleton`: the heading the reveal shows before the section arrives, or `undefined` for ghost bars.
+    A section with a heading skeleton builds the heading, annotation included, in one place that its skeleton and its view share.
   - `view(h, key)`: draws the section — a `Section(h, …).key(key)` view for stateless sections, or the section's own component (`Name(h, { key, props })`) when it has controls.
 - A section with controls is a component whose Model holds the controls' values (kind filter, percent mode, range).
   In React that state lives in `ReportSections`; here each section owns it, so a change to one chart touches only its section file.
 
-## Porting a chart
+## Writing a chart
 
 ### Component or view function
 
@@ -147,6 +173,7 @@ export const DivergingBars = Html.component({
   Make sure each argument keeps its identity across renders: compute derived arrays once per input, never fresh in `view`.
   `cachedBy` in `shared/cached-by.ts` caches a function of a key object (`data`, or a chart's prop array) in a module-level `WeakMap`, as `historyOf`, `monthlyRowsOf` and `commitKindsOf` do.
   It takes further arguments too, compared by `===`, and keeps one slot per key: the last arguments and their result, so a key shared by two callers that pass different arguments recomputes on every call.
+  A few places keep several results per key by hand, such as `calendarOf`, so that switching a filter or range back reuses its arrays.
 - Props equality is shallow with a reference check first, so pass the same arrays on every render where possible (from `data`, or from a lazy builder) and keep large derived arrays out of props.
 - Data that is the same everywhere, such as `data`, travels as a prop typed with `DashboardDataSchema`.
 - The section calls the chart with its props and maps its events, if it has any, to its own messages:
@@ -228,7 +255,8 @@ The crosshair (`shared/crosshair-line.ts`, ported) and the hover card are plain 
 Keep the crosshair's `will-change-transform` overlay: the reason it exists (repainting the marks under it) holds in any framework.
 
 `pointerenter` / `pointerleave` are element events too (Effect UI has no `mouseenter` / `mouseleave`), which is enough for per-cell hover such as the calendar's.
-Like React's `onMouseEnter`, they don't tell a tap from a mouse; check the payload's `pointerType` only where React does.
+They don't tell a tap from a mouse; check the payload's `pointerType` only where React does.
+On a touch screen they fire at other moments than React's mouse events: see [Deviations](#deviations-from-the-react-dashboard).
 
 ### Tooltips
 
@@ -285,31 +313,7 @@ Tests sit next to what they test, as `*.test.ts`, and run with the rest of the r
 1.  Compare with the React dashboard side by side on the same `dashboard.json`, at the same viewport, including hover states and keyboard use.
     Anything that cannot match goes into [Deviations](#deviations-from-the-react-dashboard).
 
-Adding a new section to the report is the same in reverse: write `report-sections/<name>-section.ts` exporting `<name>SectionOf(data)`, and call it from `reportSectionsOf` in `report-sections.ts`, in the React dashboard's order.
-
-## Port checklist
-
-Ported:
-
-- `main.tsx`, `app.tsx` → `main.ts`, `app.ts` (data loading, loading and error states, stat tiles)
-- `scroll-to-hash-target.ts` (with its test, copied)
-- `data.ts` (types copied; the loader is the `LoadDashboardData` query)
-- `app/report-header.tsx`
-- `app/report-sections.tsx` (page structure, every section with its title, subtitle, annotation, controls and "View data" table)
-- `app/report-sections/history-range-select.tsx`, `app/report-sections/contributors-in-range.ts`
-- `app/bar-list.tsx`
-- `app/shared/primitives.tsx`, `markdown.tsx`, `segmented-control.tsx`, `contributor-kinds.tsx`, `crosshair-line.tsx`, `use-measure.ts`
-- `app/shared/@ui-primitive/tooltip.tsx`, `select.tsx`, `toggle-group.tsx`, `scroll-area.tsx`
-- `app/shared/format.ts`, `history-range.ts`, `stacked-series.ts`, `bar-path.ts`, `time-axis.ts`, `category-colors.ts` (with its test), `survival-colors.tsx` (copied)
-
-The charts, one PR each after the scaffold (#394):
-
-- [x] `app/contributor-bars.tsx` — the contributors section (#395)
-- [x] `app/activity-calendar.tsx` and `app/diverging-bars.tsx` — the commit calendar and churn per month sections (#396)
-- [x] `app/time-stack-chart.tsx` — the commits per month, direct dependencies, dependencies and loose ends sections (#397)
-- [x] `app/survival-timeline.tsx`, `app/lines-timeline.tsx` and `app/files-timeline.tsx` — the lines of code and number of files sections, with their controls and "View data" tables (#398)
-
-`stale-overlay.tsx` has no counterpart (see [Synchronous re-renders](#deviations-from-the-react-dashboard)).
+To add a section to the report, write `report-sections/<name>-section.ts` exporting `<name>SectionOf(data)`, and call it from `reportSectionsOf` in `report-sections.ts`, in the React dashboard's order.
 
 ## Deviations from the React dashboard
 
@@ -347,3 +351,8 @@ The charts, one PR each after the scaffold (#394):
 - **Select highlight.**
   The highlighted option follows the pointer from option to option, as Base UI's does, but the kit highlights an option only as the pointer enters it.
   With the pointer resting on an option, ArrowDown moves the highlight to the next one and leaves it there while the pointer moves within the first; Base UI keeps the highlight on the option under the pointer.
+- **Calendar hover on touch.**
+  The calendar's days listen to `pointerenter` and its strips to `pointerleave`, where React listens to `mouseenter` and `mouseleave`.
+  With a mouse the two behave alike.
+  On a touch screen, browsers send `pointerleave` as the finger lifts but emulate the mouse events only after a tap, so a tapped day's tooltip may close at once here and stay open in React.
+  This follows from the code and has not been tested on a device.
