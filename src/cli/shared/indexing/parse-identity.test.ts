@@ -1,6 +1,6 @@
 import { expect, test } from "@effect/vitest";
 
-import { deriveContributorKind } from "../config.ts";
+import { deriveContributorKind } from "../contributor-identity.ts";
 import { parseIdentity } from "./parse-identity.ts";
 
 test("parseIdentity splits a co-author trailer into name and email", () => {
