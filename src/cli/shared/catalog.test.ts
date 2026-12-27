@@ -33,7 +33,7 @@ function writeCatalogManifest(repoRoot: string, dirName: string) {
   return dir;
 }
 
-/** These cases are about the default placement; `catalog.dir` is config.test's. */
+/** These cases are about the default placement; `catalog.dir` is resolve-config.test's. */
 const openDefaultCatalog = (repoRoot: string) =>
   openCatalog({
     repoRoot,
