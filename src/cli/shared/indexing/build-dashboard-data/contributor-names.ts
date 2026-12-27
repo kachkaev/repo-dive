@@ -1,4 +1,5 @@
-import { normalizeContributorName, type ResolvedConfig } from "../../config.ts";
+import type { ResolvedConfig } from "../../config.ts";
+import { normalizeContributorName } from "../../contributor-identity.ts";
 import type { CommitFacts } from "../commit-facts.ts";
 import { inferAliases } from "./infer-aliases.ts";
 
