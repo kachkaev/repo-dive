@@ -2,7 +2,10 @@ import { Effect } from "effect";
 
 import { numberAt, recordAt } from "../../../shared/json.ts";
 import { extensionOf, languageOfExtension } from "../languages.ts";
-import { scanTreeWithBlobCache } from "./shared/tree-scan.ts";
+import {
+  maxSourceBlobBytes,
+  scanTreeWithBlobCache,
+} from "./shared/tree-scan.ts";
 import type { Collector, Fact } from "./shared/types.ts";
 
 type ExtensionStats = {
@@ -78,7 +81,8 @@ export const languagesCollector: Collector = {
       listTree,
       collectorName: "languages",
       cacheKey,
-      isSourceFile,
+      include: isSourceFile,
+      maxBlobBytes: maxSourceBlobBytes,
       scanContent: countLines,
     }).pipe(Effect.map(summarizeLineCounts)),
   normalize: (raw) => {

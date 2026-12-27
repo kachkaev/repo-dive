@@ -2,8 +2,8 @@ import { expect, test } from "@effect/vitest";
 
 import { resolveFileOrigins } from "./file-survival.ts";
 
-const recordSeparator = "";
-const fieldSeparator = "";
+const recordSeparator = "\u{1E}";
+const fieldSeparator = "\u{1F}";
 
 /** One `git log --name-status --format=%x1E%ae%x1F%at` record, newest first. */
 const record = (

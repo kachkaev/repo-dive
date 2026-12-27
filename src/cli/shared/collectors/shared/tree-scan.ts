@@ -9,7 +9,7 @@ import { runCommandBytes, type TreeBlob } from "../../git.ts";
  * at or past it in the example repositories turned out to be bundled or
  * vendored. Such a file still counts as a file, but none of its lines do.
  */
-export const maxBlobBytes = 2 * 1024 * 1024;
+export const maxSourceBlobBytes = 2 * 1024 * 1024;
 
 const decoder = new TextDecoder("utf-8", { fatal: false });
 const newline = 10;
@@ -68,7 +68,7 @@ const fetchBlobContents = (
  * `git cat-file`, never after.
  */
 const parsedMemos = new Map<string, Map<string, unknown>>();
-const parsedMemoCapacity = 200_000;
+const defaultMemoCapacity = 200_000;
 
 /**
  * Stands in for a result equal to the collector's `emptyResult`: such a file
@@ -77,20 +77,22 @@ const parsedMemoCapacity = 200_000;
  */
 const emptyMarker = Symbol("empty");
 
-const memoFor = (namespace: string): Map<string, unknown> => {
+const memoFor = (namespace: string, capacity: number): Map<string, unknown> => {
   let memo = parsedMemos.get(namespace);
   if (memo === undefined) {
     memo = new Map();
     parsedMemos.set(namespace, memo);
-  } else if (memo.size > parsedMemoCapacity) {
+  } else if (memo.size > capacity) {
     memo.clear();
   }
   return memo;
 };
 
 /**
- * Computes a content-derived result for every source file in a commit's tree,
- * caching per blob: only blobs never seen before are read and scanned.
+ * Computes a content-derived result for every file in a commit's tree that
+ * matches `include`, caching per blob: only blobs never seen before are read
+ * and scanned, so a file that never changed across a range of commits is
+ * scanned once, not once per commit.
  */
 export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   repoRoot,
@@ -98,7 +100,9 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   listTree,
   collectorName,
   cacheKey,
-  isSourceFile,
+  include,
+  maxBlobBytes,
+  memoCapacity = defaultMemoCapacity,
   scanContent,
   emptyResult,
 }: {
@@ -113,9 +117,17 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   readonly collectorName: string;
   /** The collector's cache fingerprint (see {@link CollectContext.cacheKey}). */
   readonly cacheKey: string;
-  readonly isSourceFile: (filePath: string) => boolean;
-  /** Pure per-file scan; its JSON-encoded result is what gets cached. */
-  readonly scanContent: (content: string) => unknown;
+  readonly include: (filePath: string) => boolean;
+  /** Larger files are neither read nor returned. */
+  readonly maxBlobBytes: number;
+  /** How many results the in-process memo may hold before it is cleared. */
+  readonly memoCapacity?: number;
+  /**
+   * Pure per-file scan; its JSON-encoded result is what gets cached. The result
+   * is reused wherever the same content appears, so of several paths only the
+   * first one in the tree is passed in.
+   */
+  readonly scanContent: (content: string, filePath: string) => unknown;
   /**
    * What `scanContent` returns for a file with nothing to report. Files whose
    * result encodes the same are omitted from the returned list, so a caller
@@ -130,10 +142,10 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
   // Sizes are known up front, so a blob too large to scan is never even read: a
   // rule can make anything source, a 400 MB model file included.
   const blobs = (yield* listTree()).filter(
-    (blob) => isSourceFile(blob.filePath) && blob.sizeBytes <= maxBlobBytes,
+    (blob) => include(blob.filePath) && blob.sizeBytes <= maxBlobBytes,
   );
   const cache = getBlobCache(catalogPath);
-  const memo = memoFor(`${collectorName}:${cacheKey}`);
+  const memo = memoFor(`${collectorName}:${cacheKey}`, memoCapacity);
   const emptyJson =
     emptyResult === undefined ? undefined : JSON.stringify(emptyResult);
 
@@ -145,17 +157,18 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
     memo.set(blobSha, result);
   };
 
-  const unseenShas = new Set<string>();
-  for (const { blobSha } of blobs) {
+  /** The first path of each blob the memo does not hold. */
+  const unseenPaths = new Map<string, string>();
+  for (const { blobSha, filePath } of blobs) {
     if (memo.has(blobSha)) {
       found.set(blobSha, memo.get(blobSha));
-    } else {
-      unseenShas.add(blobSha);
+    } else if (!unseenPaths.has(blobSha)) {
+      unseenPaths.set(blobSha, filePath);
     }
   }
 
   // Second level: the on-disk cache survives across runs.
-  const unseen = [...unseenShas];
+  const unseen = unseenPaths.keys().toArray();
   const cachedRaw = cache.getMany(collectorName, cacheKey, unseen);
   for (const [blobSha, raw] of cachedRaw) {
     remember(blobSha, raw, (): unknown => JSON.parse(raw));
@@ -167,8 +180,13 @@ export const scanTreeWithBlobCache = Effect.fnUntraced(function* ({
     const contents = yield* fetchBlobContents(repoRoot, missing);
     const fresh = new Map<string, string>();
     for (const [blobSha, content] of contents) {
-      const result = scanContent(content);
-      const raw = JSON.stringify(result);
+      const result = scanContent(content, unseenPaths.get(blobSha) ?? "");
+      // `scanContent` returns undefined for a matched file it can't make sense
+      // of (e.g. a package.json that isn't a JSON object). JSON.stringify of
+      // undefined is undefined, which cannot be persisted — and would fail the
+      // whole batch write — so store "null": the miss stays cached (not
+      // re-scanned every run) and reads back as a skip downstream.
+      const raw = result === undefined ? "null" : JSON.stringify(result);
       fresh.set(blobSha, raw);
       remember(blobSha, raw, () => result);
     }

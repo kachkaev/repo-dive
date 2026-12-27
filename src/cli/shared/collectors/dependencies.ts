@@ -9,11 +9,18 @@ import {
   type ManifestSummary,
   parsePackageManifest,
 } from "./dependencies/package-manifest.ts";
-import { scanTreeFilesWithBlobCache } from "./dependencies/tree-files.ts";
+import { basenameOf } from "./dependencies/shared/basename-of.ts";
+import { scanTreeWithBlobCache } from "./shared/tree-scan.ts";
 import type { Collector, Fact } from "./shared/types.ts";
 
-const basenameOf = (filePath: string): string =>
-  filePath.split("/").at(-1) ?? "";
+/**
+ * Lockfiles and manifests can be large (multi-megabyte in big monorepos), so
+ * this cap is far more generous than the one for source files.
+ */
+const maxBlobBytes = 32 * 1024 * 1024;
+
+/** Far fewer files per commit than a source scan, so a smaller memo will do. */
+const memoCapacity = 10_000;
 
 type DependencyLockfile = LockfileSummary & { readonly path: string };
 type DependencyManifest = ManifestSummary & { readonly path: string };
@@ -62,7 +69,7 @@ export const dependenciesCollector: Collector = {
   strategy: "tree",
   defaultSampling: "all",
   collect: ({ repoRoot, catalogPath, listTree, cacheKey }) =>
-    scanTreeFilesWithBlobCache({
+    scanTreeWithBlobCache({
       repoRoot,
       catalogPath,
       listTree,
@@ -72,6 +79,8 @@ export const dependenciesCollector: Collector = {
         !filePath.includes("node_modules/") &&
         (parserForFile(filePath) !== undefined ||
           basenameOf(filePath) === "package.json"),
+      maxBlobBytes,
+      memoCapacity,
       scanContent: (content, filePath) => scanDependencyFile(content, filePath),
     }).pipe(
       Effect.map((files): DependenciesOutput => {

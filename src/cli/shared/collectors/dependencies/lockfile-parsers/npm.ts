@@ -1,9 +1,7 @@
 import { Predicate } from "effect";
 
 import type { LockfileParser, LockfileSummary } from "./shared/types.ts";
-
-const versionString = (value: unknown): string =>
-  typeof value === "number" || typeof value === "string" ? String(value) : "";
+import { versionString } from "./shared/version-string.ts";
 
 /** Recursively counts every resolved node in a legacy v1 `dependencies` tree. */
 const countTree = (dependencies: unknown): number => {

@@ -123,12 +123,10 @@ Implemented by `commit-meta` and `churn`: both replace one `git show` per commit
 Tree collectors face the mirror-image problem: successive commits share almost their whole tree, so scanning every file of every commit re-reads bytes that have not changed.
 Collectors whose per-file result depends on **content alone** therefore compute per blob and cache by blob sha, in `.repo-dive/cache/blob-cache.sqlite` — see [catalog](03-catalog.md#blob-cache) for the store itself.
 
-A collector opts in by calling one of the shared helpers instead of walking the tree itself, passing the `cacheKey` from its collect context so cached results share the collector's invalidation:
+A collector opts in by calling the shared helper `scanTreeWithBlobCache` instead of walking the tree itself, passing the `cacheKey` from its collect context so cached results share the collector's invalidation.
+It runs a `(content, filePath) => result` scan over the files a path predicate selects: `languages`, `directives` and `todo-comments` select every [source file](07-config.md#which-files-are-source), `dependencies` lockfiles and `package.json` manifests.
 
-- `scanTreeWithBlobCache` — every [source file](07-config.md#which-files-are-source) in the tree, for a `(content) => result` scan. Used by `languages`, `directives` and `todo-comments`.
-- `scanTreeFilesWithBlobCache` — files selected by path predicate, for a `(content, filePath) => result` scan. Used by `dependencies` to parse lockfiles and `package.json` manifests.
-
-Both return one result per file path in the tree; merging those into the commit's raw output stays the collector's job.
+The helper returns one result per selected file path, leaving out files over its blob cap and those whose result equals the `emptyResult` a collector passes; merging those into the commit's raw output stays the collector's job.
 The scan function must be pure and its result JSON-serializable — it is the value that gets cached, and it is reused for identical content under a different path.
 
 ## Built-in roster

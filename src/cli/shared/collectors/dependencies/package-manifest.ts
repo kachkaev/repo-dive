@@ -1,5 +1,7 @@
 import { Predicate } from "effect";
 
+import { countKeys } from "./shared/count-keys.ts";
+
 /**
  * Direct dependency counts read straight from a `package.json` manifest — the
  * single source of truth for what a project *declares* (as opposed to the
@@ -13,9 +15,6 @@ export type ManifestSummary = {
     readonly optional: number;
   };
 };
-
-const countKeys = (value: unknown): number =>
-  Predicate.isObject(value) ? Object.keys(value).length : 0;
 
 /**
  * Reads the `dependencies`, `devDependencies` and `optionalDependencies` blocks
