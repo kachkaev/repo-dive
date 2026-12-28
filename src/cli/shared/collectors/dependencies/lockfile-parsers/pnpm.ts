@@ -1,8 +1,9 @@
 import { Predicate } from "effect";
 
-import { countKeys } from "./shared/helpers.ts";
+import { countKeys } from "../shared/count-keys.ts";
 import { parseYamlDocuments } from "./shared/parse-yaml-documents.ts";
 import type { LockfileParser, LockfileSummary } from "./shared/types.ts";
+import { versionString } from "./shared/version-string.ts";
 
 const standardGroups = [
   "dependencies",
@@ -59,12 +60,8 @@ export const parsePnpmLockfile = (
     }
 
     sawLockfile = true;
-    const version = root["lockfileVersion"];
-    if (
-      lockfileVersion === "" &&
-      (typeof version === "string" || typeof version === "number")
-    ) {
-      lockfileVersion = String(version);
+    if (lockfileVersion === "") {
+      lockfileVersion = versionString(root["lockfileVersion"]);
     }
     // `packages` holds one entry per resolved name@version; `snapshots` (peer
     // permutations) is the fallback for formats that omit `packages`.

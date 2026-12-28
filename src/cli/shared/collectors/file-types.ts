@@ -38,8 +38,9 @@ export const summarizeFileTypes = (
 };
 
 /**
- * File count and size per extension at this commit's tree — a cheap stand-in
- * for a proper language/LOC breakdown (tokei-style), which needs blob reads.
+ * File count and size per extension at this commit's tree, for every file git
+ * tracks. It takes only the tree listing; the `languages` collector reads the
+ * source files' blobs to count lines.
  */
 export const fileTypesCollector: Collector = {
   name: "file-types",

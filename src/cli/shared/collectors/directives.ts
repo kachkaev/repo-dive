@@ -1,7 +1,10 @@
 import { Effect } from "effect";
 
 import { numberAt, recordAt } from "../../../shared/json.ts";
-import { scanTreeWithBlobCache } from "./shared/tree-scan.ts";
+import {
+  maxSourceBlobBytes,
+  scanTreeWithBlobCache,
+} from "./shared/tree-scan.ts";
 import type { Collector, Fact } from "./shared/types.ts";
 
 type RuleCounts = Record<string, number>;
@@ -241,7 +244,8 @@ export const directivesCollector: Collector = {
       listTree,
       collectorName: "directives",
       cacheKey,
-      isSourceFile,
+      include: isSourceFile,
+      maxBlobBytes: maxSourceBlobBytes,
       scanContent: scanFileForDirectives,
       emptyResult: emptyOutput(),
     }).pipe(

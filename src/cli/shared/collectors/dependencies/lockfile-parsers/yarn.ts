@@ -2,9 +2,7 @@ import { Predicate } from "effect";
 
 import { parseYamlDocuments } from "./shared/parse-yaml-documents.ts";
 import type { LockfileParser, LockfileSummary } from "./shared/types.ts";
-
-const versionString = (value: unknown): string =>
-  typeof value === "number" || typeof value === "string" ? String(value) : "";
+import { versionString } from "./shared/version-string.ts";
 
 /**
  * Yarn Berry (v2+) writes YAML: one top-level key per resolution (comma-joined

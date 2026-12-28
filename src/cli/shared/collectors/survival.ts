@@ -2,7 +2,7 @@ import { Effect } from "effect";
 
 import { runGit, type TreeBlob } from "../git.ts";
 import { encodePathRows, normalizePathRows } from "./shared/path-rows.ts";
-import { maxBlobBytes } from "./shared/tree-scan.ts";
+import { maxSourceBlobBytes } from "./shared/tree-scan.ts";
 import { cohortMonthOf, type Collector } from "./shared/types.ts";
 
 type LineAttribution = {
@@ -91,7 +91,7 @@ export const selectBlameableFiles = (
     .filter(
       (blob) =>
         isSourceFile(blob.filePath) &&
-        blob.sizeBytes <= maxBlobBytes &&
+        blob.sizeBytes <= maxSourceBlobBytes &&
         !blob.filePath.includes("\u{FFFD}"),
     )
     .map((blob) => blob.filePath);

@@ -5,9 +5,9 @@ import { encodePathRows, normalizePathRows } from "./shared/path-rows.ts";
 import { cohortMonthOf, type Collector } from "./shared/types.ts";
 
 /** Between the fields of one commit header in the log stream. */
-const fieldSeparator = "";
+const fieldSeparator = "\u{1F}";
 /** Before each commit record in the log stream. */
-const recordSeparator = "";
+const recordSeparator = "\u{1E}";
 
 type FileOrigin = {
   readonly authorEmail: string;
