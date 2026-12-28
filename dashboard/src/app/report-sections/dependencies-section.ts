@@ -17,14 +17,12 @@ import { decimate } from "./shared/decimate.ts";
 import { repoStartMsOf } from "./shared/repo-start-ms.ts";
 import type { ReportSection } from "./shared/report-section.ts";
 
-const dependenciesHeading = (
-  annotation: string | undefined,
-): SectionHeading => ({
+const dependenciesHeading = (data: DashboardData): SectionHeading => ({
   id: "dependencies",
   title: "Dependencies over time",
   subtitle:
     "resolved packages in the lockfile at each commit, split by package manager",
-  annotation,
+  annotation: data.config?.charts?.annotations?.dependencies,
 });
 
 /** The "View data" table, built through `h.lazy` like every section's. */
@@ -73,9 +71,7 @@ const DependenciesSection = Html.component({
     const { dependencies } = h.props.data;
     const dependenciesChart = dependenciesChartOf(h.props.data);
     return Section(h, {
-      ...dependenciesHeading(
-        h.props.data.config?.charts?.annotations?.dependencies,
-      ),
+      ...dependenciesHeading(h.props.data),
       controls:
         dependenciesChart.seriesKeys.length > 1
           ? [
@@ -115,9 +111,7 @@ export const dependenciesSectionOf = (
   data.dependencies.some((row) => row.resolved > 0)
     ? {
         id: "dependencies",
-        skeleton: dependenciesHeading(
-          data.config?.charts?.annotations?.dependencies,
-        ),
+        skeleton: dependenciesHeading(data),
         view: (h, key) => DependenciesSection(h, { key, props: { data } }),
       }
     : undefined;

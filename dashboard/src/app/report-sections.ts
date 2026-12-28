@@ -15,6 +15,7 @@ import { looseEndsSectionOf } from "./report-sections/loose-ends-section.ts";
 import { mostSuppressedLintRulesSectionOf } from "./report-sections/most-suppressed-lint-rules-section.ts";
 import { numberOfFilesSectionOf } from "./report-sections/number-of-files-section.ts";
 import type { ReportSection } from "./report-sections/shared/report-section.ts";
+import { cachedBy } from "./shared/cached-by.ts";
 import {
   SectionHeadingSkeleton,
   SectionSkeleton,
@@ -23,53 +24,29 @@ import {
 /**
  * Every report section below the stat tiles, in reading order. A section the
  * repo has nothing for is left out, so it spends no reveal step. Each section
- * lives in its own file and is listed here by one call: porting a chart edits
- * that file, not this list.
+ * lives in its own file and is listed here by one call: changing a section
+ * edits that file, not this list.
+ *
+ * Built once per data: the view and the subscriptions both ask on every reveal
+ * step, and the headings scan every commit.
  */
-const listReportSections = (
-  data: DashboardData,
-  maxContributorsInCharts: number,
-): ReportSection[] => {
-  const sections: Array<ReportSection | undefined> = [
-    linesOfCodeSectionOf(data, maxContributorsInCharts),
-    numberOfFilesSectionOf(data, maxContributorsInCharts),
-    commitCalendarSectionOf(data),
-    commitsPerMonthSectionOf(data),
-    churnPerMonthSectionOf(data),
-    directDependenciesSectionOf(data),
-    dependenciesSectionOf(data),
-    looseEndsSectionOf(data),
-    mostSuppressedLintRulesSectionOf(data),
-    contributorsSectionOf(data, maxContributorsInCharts),
-  ];
-  return sections.filter((section) => section !== undefined);
-};
-
-const reportSectionsCache = new WeakMap<
-  DashboardData,
-  Map<number, ReportSection[]>
->();
-
-/**
- * {@link listReportSections}, built once per data: the view and the
- * subscriptions both ask on every reveal step, and the headings scan every
- * commit.
- */
-export const reportSectionsOf = (
-  data: DashboardData,
-  maxContributorsInCharts: number,
-): ReportSection[] => {
-  const byMax =
-    reportSectionsCache.get(data) ?? new Map<number, ReportSection[]>();
-  reportSectionsCache.set(data, byMax);
-  const cached = byMax.get(maxContributorsInCharts);
-  if (cached) {
-    return cached;
-  }
-  const sections = listReportSections(data, maxContributorsInCharts);
-  byMax.set(maxContributorsInCharts, sections);
-  return sections;
-};
+export const reportSectionsOf = cachedBy(
+  (data: DashboardData, maxContributorsInCharts: number): ReportSection[] => {
+    const sections: Array<ReportSection | undefined> = [
+      linesOfCodeSectionOf(data, maxContributorsInCharts),
+      numberOfFilesSectionOf(data, maxContributorsInCharts),
+      commitCalendarSectionOf(data),
+      commitsPerMonthSectionOf(data),
+      churnPerMonthSectionOf(data),
+      directDependenciesSectionOf(data),
+      dependenciesSectionOf(data),
+      looseEndsSectionOf(data),
+      mostSuppressedLintRulesSectionOf(data),
+      contributorsSectionOf(data, maxContributorsInCharts),
+    ];
+    return sections.filter((section) => section !== undefined);
+  },
+);
 
 export const ReportSectionsMessage = UiSchema.TaggedEnum({
   TickedFrame: {},

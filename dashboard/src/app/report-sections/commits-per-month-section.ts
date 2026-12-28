@@ -22,14 +22,12 @@ import { commitKindsOf } from "./shared/commit-kinds.ts";
 import { commitKindSeries, monthlyRowsOf } from "./shared/monthly-buckets.ts";
 import type { ReportSection } from "./shared/report-section.ts";
 
-const commitsPerMonthHeading = (
-  annotation: string | undefined,
-): SectionHeading => ({
+const commitsPerMonthHeading = (data: DashboardData): SectionHeading => ({
   id: "commits-per-month",
   title: "Commits per month",
   subtitle:
     "months bucketed by the author's date, split by author kind; hatched = human commits with at least one AI co-author trailer",
-  annotation,
+  annotation: data.config?.charts?.annotations?.["commits-per-month"],
 });
 
 /** Reading order — humans first, bots last, matching a calendar cell top-down. */
@@ -140,9 +138,7 @@ export const CommitsPerMonthSection = Html.component({
     const commitsChart = commitsChartsOf(data)[model.kindFilter];
     const commitsSupportPercent = commitsChart.seriesKeys.length > 1;
     return Section(h, {
-      ...commitsPerMonthHeading(
-        data.config?.charts?.annotations?.["commits-per-month"],
-      ),
+      ...commitsPerMonthHeading(data),
       controls: [
         KindFilterControl(h, {
           key: "kind-filter",
@@ -188,8 +184,6 @@ export const commitsPerMonthSectionOf = (
   data: DashboardData,
 ): ReportSection => ({
   id: "commits-per-month",
-  skeleton: commitsPerMonthHeading(
-    data.config?.charts?.annotations?.["commits-per-month"],
-  ),
+  skeleton: commitsPerMonthHeading(data),
   view: (h, key) => CommitsPerMonthSection(h, { key, props: { data } }),
 });

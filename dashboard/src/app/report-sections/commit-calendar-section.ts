@@ -15,14 +15,12 @@ import { commitKindsOf } from "./shared/commit-kinds.ts";
 import { defaultCalendarRangeOf, historyOf } from "./shared/history-ranges.ts";
 import type { ReportSection } from "./shared/report-section.ts";
 
-const commitCalendarHeading = (
-  annotation: string | undefined,
-): SectionHeading => ({
+const commitCalendarHeading = (data: DashboardData): SectionHeading => ({
   id: "commit-calendar",
   title: "Commit calendar",
   subtitle:
     "commits per day; days bucketed by the author's local date, i.e. when each commit was written",
-  annotation,
+  annotation: data.config?.charts?.annotations?.["commit-calendar"],
 });
 
 const CommitCalendarSectionMessage = UiSchema.TaggedEnum({
@@ -59,9 +57,7 @@ export const CommitCalendarSection = Html.component({
   view: (h, model) => {
     const { data } = h.props;
     return Section(h, {
-      ...commitCalendarHeading(
-        data.config?.charts?.annotations?.["commit-calendar"],
-      ),
+      ...commitCalendarHeading(data),
       controls: [
         KindFilterControl(h, {
           key: "kind-filter",
@@ -108,9 +104,7 @@ export const commitCalendarSectionOf = (
   data.repo.firstCommitDate !== undefined && data.commits.length > 0
     ? {
         id: "commit-calendar",
-        skeleton: commitCalendarHeading(
-          data.config?.charts?.annotations?.["commit-calendar"],
-        ),
+        skeleton: commitCalendarHeading(data),
         view: (h, key) => CommitCalendarSection(h, { key, props: { data } }),
       }
     : undefined;
