@@ -3,6 +3,8 @@
 _Implemented.
 See [docs/specs/07-config.md](../specs/07-config.md) for the shipped behavior; this file is kept as the original design note._
 
+Renamed since: the `authors` key shipped as `contributors` (`contributors.aliases`, `contributors.maxInCharts`), and `maxInCharts` now defaults to 8 rather than 10.
+
 Let users drop a `repo-dive.config.ts` at the root of the **analyzed** repository (knip-style) to alter how the tool works.
 Everything must keep working with zero config.
 

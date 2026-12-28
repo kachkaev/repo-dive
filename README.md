@@ -19,7 +19,7 @@ npx repo-dive
 
 One command runs the whole pipeline — scan, index, dashboard — and opens the results in your browser.
 
-- **Map**: walk the repo's commits (all or sampled) and let pluggable collectors capture raw snapshots per commit — language/LOC breakdowns, author stats, lint diagnostics and more.
+- **Map**: walk the repo's commits (all or sampled) and let pluggable collectors capture raw snapshots per commit — language/LOC breakdowns, author stats, lint suppressions and more.
 - **Reduce**: index those snapshots into a local metrics store shaped like a data cube — numbers at intersections of open-ended categories (author, language, date, lint rule, …).
 - **Explore**: query the cube to draw charts, export shareable reports and ask AI questions about how the codebase evolved.
 

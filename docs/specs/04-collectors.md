@@ -1,47 +1,11 @@
 # Collectors
 
-_Draft.
-Collectors are the pluggable "tools" of the map phase: each one knows how to extract one kind of raw snapshot from a commit._
+_Collectors are the pluggable "tools" of the map phase: each one knows how to extract one kind of raw snapshot from a commit._
 
-## Interface sketch
+## Interface
 
-```ts
-type Collector = {
-  readonly name: string; // "languages", "eslint", …
-  readonly description: string; // one line, shown by `repo-dive collectors`
-  readonly version: string; // bump to invalidate previous outputs
-  /** Config slice that shapes collected output; folded into the cache fingerprint */
-  readonly cacheConfig?: (config: ResolvedConfig) => unknown;
-  readonly strategy: "log" | "tree" | "worktree";
-  /** Which commits to run on unless `scan --sample` overrides it */
-  readonly defaultSampling: SamplingPolicy;
-  /** Produce raw output for one commit; persisted verbatim into the catalog */
-  readonly collect: (context: CollectContext) => Effect.Effect<unknown, Error>;
-  /** Optional bulk path: many commits in O(1) subprocesses (see below) */
-  readonly collectBatch?: (context: {
-    readonly repoRoot: string;
-    readonly shas: ReadonlySet<string>;
-  }) => Effect.Effect<ReadonlyMap<string, unknown>, Error>;
-  /** Turn one raw output into facts for the cube (pure, re-runnable) */
-  readonly normalize: (raw: unknown) => readonly Fact[];
-};
-
-type CollectContext = {
-  readonly repoRoot: string;
-  readonly sha: string;
-  /** This collector's cache fingerprint; pass it to content caches */
-  readonly cacheKey: string;
-  /** Present only for `worktree` collectors: a detached checkout of the commit */
-  readonly worktreePath?: string | undefined;
-};
-
-type Fact = {
-  readonly metric: string; // "languages.lines", "churn.added", …
-  readonly value: number;
-  readonly categories?: Readonly<Record<string, string>>;
-  // e.g. { language: "TypeScript" } or { rule: "no-unused-vars", severity: "error" }
-};
-```
+The `Collector` type, together with the `CollectContext` its `collect` receives and the `Fact` its `normalize` returns, lives in [`types.ts`](../../src/cli/shared/collectors/shared/types.ts), whose doc comments cover the contract of each field that needs explaining.
+In short, a collector gives its `name`, `description` and `version`, declares a [strategy](#collection-strategies) and a default [sampling policy](#sampling), and implements `collect` and `normalize`, plus optionally `collectBatch` (see [batch collection](#batch-collection)).
 
 Raw output is typed `unknown` on purpose: it is written to the catalog as JSON and read back from there, so `normalize` re-parses rather than trusting an in-memory shape.
 
@@ -69,9 +33,11 @@ Each collector declares a `defaultSampling`; `scan --sample POLICY` overrides it
 Policies:
 
 - `all` — every commit (the default for the cheap `log` and `tree` collectors)
-- `weekly` / `monthly` / `quarterly` — the newest commit of each period, so HEAD is always sampled (`survival` defaults to `monthly`)
+- `weekly` / `monthly` / `quarterly` — the newest commit of each period, so HEAD is always sampled (`survival` and `file-survival` default to `monthly`)
 - `every-nth:<n>` — a count-based budget, taken over the newest-first commit list
 - Tags/releases as natural sample points (future)
+
+Whatever the policy, the oldest commit in the range is sampled too (for `tree` and `worktree` collectors, the oldest of each lineage, see below), so a timeline starts at the first commit rather than at the first period boundary after it.
 
 Period buckets are computed from the committer date in UTC (ISO weeks for `weekly`) — sampling picks the snapshots that state-over-time charts are drawn from, so it shares their clock (see [author date vs committer date](#author-date-vs-committer-date)).
 A policy therefore asks for one snapshot per week or month of the repository's own history, and a rebased commit belongs to the period it landed in rather than the one it was written in.
@@ -91,10 +57,6 @@ The assembly commits themselves — the fresh root and the founding merge run �
 Their trees are half-assembled workspaces nobody ever ran (effect's skeleton is a near-empty tree that the next eight merges fill one repository at a time), so sampling them would draw a crash-to-zero spike at the graft boundary; instead the composed timeline steps from the absorbed tips straight to the first post-assembly commit.
 Sampling policies apply **per lineage** — a monthly policy keeps one snapshot per month of each parallel pre-migration history, not one per month overall — and composition happens when `index` builds the dashboard data; the cube keeps per-commit facts for every lineage commit.
 What composition cannot do is conjure history the repository never absorbed: effect's 2021–2023 code lived in `@effect/io`/`@effect/data`, whose histories were discarded before the monorepo assembly, and only a cross-repo scan could recover that (see [open questions](06-open-questions.md#scope)).
-
-The assembly commits themselves — the fresh root and the founding merge run — leave the mainline when a continuation is found.
-Their trees are half-assembled workspaces nobody ever ran (effect's skeleton is a near-empty tree that the next eight merges fill one repository at a time), so sampling them would draw a crash-to-zero spike at the graft boundary; instead the timeline steps from the absorbed tip straight to the first post-assembly commit.
-Following a single absorbed history is still an approximation — the other absorbed repositories also existed before the migration, and summing every absorbed lineage would meet the post-assembly total exactly — see [additive lineage composition](06-open-questions.md#scope) among the open questions.
 
 ## Author date vs committer date
 
@@ -128,14 +90,14 @@ Two consequences worth knowing:
 Both dates are recorded in the [cube](05-metrics-cube.md) as `commits.authored_at` and `commits.committed_at`, so queries can pick either, and lead-time metrics — how long work sits before it lands — stay possible later.
 Attribution is a separate axis and always keys off the author: see [config](07-config.md).
 
-Attribution is unaffected and still keys off the **author**: see [config](07-config.md).
-
 ## Incrementality
 
 The unit of work is **(commit, collector, cache fingerprint)** — the fingerprint being a short hash of the collector version and the config it depends on.
 Before running, the scanner diffs the plan against `collector.json` sidecars already in the catalog and only schedules the gap.
+A collector that reads source files (`scansSourceFiles`) needs a matching `sourceFiles` stamp in its sidecar as well, recording the [file purpose](07-config.md#filepurposes) rules the output was last checked against and a hash of the source file paths it covers.
+When only the rules have changed, `scan` lists the commit's tree and re-collects if they now pick different source files; otherwise it just updates the stamp.
 Interrupting a scan loses at most the in-flight commits; re-running continues where it stopped.
-Effect's structured concurrency handles parallelism (several collectors per commit, several commits in flight) with clean cancellation.
+Effect's structured concurrency handles parallelism (several commits in flight, each running its collectors one after another) with clean cancellation.
 
 ## Batch collection
 
@@ -163,7 +125,7 @@ Collectors whose per-file result depends on **content alone** therefore compute 
 
 A collector opts in by calling one of the shared helpers instead of walking the tree itself, passing the `cacheKey` from its collect context so cached results share the collector's invalidation:
 
-- `scanTreeWithBlobCache` — every [source file](07-config.md#which-files-are-source) in the tree, for a `(content) => result` scan. Used by `directives` and `todo-comments`.
+- `scanTreeWithBlobCache` — every [source file](07-config.md#which-files-are-source) in the tree, for a `(content) => result` scan. Used by `languages`, `directives` and `todo-comments`.
 - `scanTreeFilesWithBlobCache` — files selected by path predicate, for a `(content, filePath) => result` scan. Used by `dependencies` to parse lockfiles and `package.json` manifests.
 
 Both return one result per file path in the tree; merging those into the commit's raw output stays the collector's job.

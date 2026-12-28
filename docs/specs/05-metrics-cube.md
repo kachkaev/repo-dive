@@ -1,23 +1,22 @@
 # Metrics cube
 
-_Draft.
-The cube is the queryable index built from raw catalog outputs — the reduce half of the pipeline._
+_The cube is the queryable index built from raw catalog outputs — the reduce half of the pipeline._
 
 ## Model
 
 The mental model is a data cube: **numeric facts at intersections of open-ended categories**.
 
-- A **fact** is one number: `metric` (e.g. `languages.lines`, `lint.errors`, `commits.count`), `value`.
+- A **fact** is one number: `metric` (e.g. `languages.lines`, `directives.lint`, `commits.count`), `value`.
 - Every fact is anchored to a **commit** (and through it to time) and to the **collector** that produced it.
-- Beyond that, dimensions are open-ended **categories**: `language`, `author`, `rule`, `directory`, `severity`, … Collectors introduce categories freely; the store must not require migrations when they do.
+- Beyond that, dimensions are open-ended **categories**: `language`, `author`, `rule`, `extension`, `cohort`, … Collectors introduce categories freely; the store must not require migrations when they do.
 
 Examples of facts:
 
-| metric            | value | commit  | categories                                         |
-| ----------------- | ----- | ------- | -------------------------------------------------- |
-| `languages.lines` | 48210 | `ab12…` | `{ "language": "TypeScript" }`                     |
-| `lint.errors`     | 3     | `ab12…` | `{ "rule": "no-unused-vars", "severity": "error"}` |
-| `churn.added`     | 120   | `ab12…` | `{ "extension": ".ts" }`                           |
+| metric            | value | commit  | categories                                                              |
+| ----------------- | ----- | ------- | ----------------------------------------------------------------------- |
+| `languages.lines` | 48210 | `ab12…` | `{ "language": "TypeScript" }`                                          |
+| `directives.lint` | 3     | `ab12…` | `{ "linter": "eslint", "type": "next-line", "rule": "no-unused-vars" }` |
+| `churn.added`     | 120   | `ab12…` | `{ "extension": ".ts" }`                                                |
 
 ## Storage: SQLite (confirmed as the first backend)
 
@@ -67,11 +66,11 @@ FROM facts f JOIN commits c ON c.sha = f.commit_sha
 WHERE f.metric = 'languages.lines'
 ORDER BY c.committed_at;
 
--- Lint debt trend by rule (top N rules) — also a measurement of the tree
+-- Lint suppressions by rule over time — also a measurement of the tree
 SELECT c.committed_at, json_extract(f.categories, '$.rule') AS rule,
-       sum(f.value) AS errors
+       sum(f.value) AS suppressions
 FROM facts f JOIN commits c ON c.sha = f.commit_sha
-WHERE f.metric = 'lint.errors'
+WHERE f.metric = 'directives.lint'
 GROUP BY 1, 2;
 
 -- Churn per month (bar chart).

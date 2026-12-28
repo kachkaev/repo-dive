@@ -1,8 +1,7 @@
 # Specs
 
 Design documents for repo-dive.
-Everything here is a **working draft**: the project is at the specification stage and these documents are the primary deliverable right now.
-Confirmed decisions are marked as such; everything else is a best guess open for debate.
+They describe the tool as it is implemented; anything still ahead is marked as such (planned, later, future, deferred), or sits in the [open questions](06-open-questions.md).
 
 1.  [Overview](01-overview.md) — vision, principles, non-goals
 1.  [CLI surface](02-cli.md) — commands and user workflow
