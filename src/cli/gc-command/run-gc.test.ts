@@ -1,11 +1,20 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it, test } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
+import { TestConsole, TestTerminal } from "effect/testing";
 
 import {
   getBlobCache,
@@ -77,6 +86,7 @@ const seedOutput = Effect.fn("seedOutput")(function* (
   repoRoot: string,
   sha: string,
   collectorName: string,
+  cacheKey?: string,
 ) {
   const collector = collectorNamed(collectorName);
   const config = yield* loadConfig(repoRoot);
@@ -88,7 +98,7 @@ const seedOutput = Effect.fn("seedOutput")(function* (
     catalog,
     sha,
     collector,
-    cacheKey: collectorCacheKey(collector, config),
+    cacheKey: cacheKey ?? collectorCacheKey(collector, config),
     output: {},
     durationMs: 1,
   });
@@ -213,6 +223,356 @@ it.effect(
     );
   },
 );
+
+/**
+ * A catalog with something for every way of choosing what to remove, one
+ * output of which qualifies twice: the side branch's `file-types` is both off
+ * the mainline and stale.
+ */
+const seedMixedCatalog = Effect.fn("seedMixedCatalog")(function* () {
+  const { repoPath, baseSha, sideSha, mergeSha } = createMergeFixtureRepo();
+  const goneSha = "f".repeat(40);
+  const oldCacheKey = "000000000000";
+
+  yield* seedOutput(repoPath, baseSha, "commit-meta");
+  yield* seedOutput(repoPath, baseSha, "file-types");
+  yield* seedOutput(repoPath, sideSha, "commit-meta");
+  yield* seedOutput(repoPath, sideSha, "file-types", oldCacheKey);
+  yield* seedOutput(repoPath, mergeSha, "commit-meta", oldCacheKey);
+  yield* seedOutput(repoPath, goneSha, "file-types");
+
+  const { catalogPath } = yield* loadConfig(repoPath);
+  mkdirSync(path.join(catalogPath, "commits", baseSha, "retired"));
+  getBlobCache(catalogPath).setMany(
+    "directives",
+    oldCacheKey,
+    new Map([["0".repeat(40), "[]"]]),
+  );
+
+  const commitNames = new Map([
+    [baseSha, "base"],
+    [sideSha, "side"],
+    [mergeSha, "merge"],
+    [goneSha, "gone"],
+  ]);
+  /** What the catalog holds: `commit/collector` paths, then blob-cache collectors. */
+  const listCatalog = () => [
+    ...readdirSync(path.join(catalogPath, "commits"))
+      .flatMap((sha) => {
+        const commitName = commitNames.get(sha) ?? sha;
+        const names = readdirSync(path.join(catalogPath, "commits", sha));
+        return names.length === 0
+          ? [`${commitName}/`]
+          : names.map((name) => `${commitName}/${name}`);
+      })
+      .toSorted(),
+    ...listBlobCacheNamespaces(catalogPath).map(
+      ({ collector }) => `cache:${collector}`,
+    ),
+  ];
+  return { repoPath, listCatalog };
+});
+
+const mixedCatalog = [
+  "base/commit-meta",
+  "base/file-types",
+  "base/retired",
+  "gone/file-types",
+  "merge/commit-meta",
+  "side/commit-meta",
+  "side/file-types",
+  "cache:directives",
+];
+
+const mixedCatalogWithout = (...removed: readonly string[]) => {
+  expect(mixedCatalog).toEqual(expect.arrayContaining([...removed]));
+  return mixedCatalog.filter((entry) => !removed.includes(entry));
+};
+
+/** Runs gc over the mixed catalog, typing `keys` into whatever it prompts for. */
+const runGcOnMixedCatalog = Effect.fnUntraced(
+  function* (
+    options: Omit<Parameters<typeof runGc>[0], "repoPath">,
+    keys: readonly string[] = [],
+  ) {
+    const { repoPath, listCatalog } = yield* Effect.acquireRelease(
+      seedMixedCatalog(),
+      (catalog) =>
+        Effect.sync(() => {
+          rmSync(catalog.repoPath, { force: true, recursive: true });
+        }),
+    );
+    expect(listCatalog()).toEqual(mixedCatalog);
+
+    for (const key of keys) {
+      yield* TestTerminal.inputKey(key);
+    }
+    const quit = yield* runGc({ repoPath, ...options }).pipe(
+      Effect.as(false),
+      Effect.catchIf(
+        (error) => Predicate.isTagged(error, "QuitError"),
+        () => Effect.succeed(true),
+      ),
+    );
+
+    return {
+      quit,
+      catalog: listCatalog(),
+      logLines: yield* TestConsole.logLines,
+      prompts: stripVTControlCharacters(
+        (yield* TestTerminal.output).join("\n"),
+      ),
+    };
+  },
+  Effect.scoped,
+  // Local, so that a test running gc twice reads each run's output apart.
+  Effect.provide([TestTerminal.layer({ columns: 200 }), TestConsole.layer], {
+    local: true,
+  }),
+  Effect.provide(NodeServices.layer),
+);
+
+const refreshHint = "Run `repo-dive index` to refresh rollups.";
+
+/** Keys that tick the given choices (0-based, top to bottom) and submit. */
+const pickChoices = (...indices: readonly number[]) => {
+  // The cursor starts on "Select All", with "Inverse Selection" after it.
+  const metaChoiceCount = 2;
+  let cursor = 0;
+  return [
+    ...indices.flatMap((index) => {
+      const steps = index + metaChoiceCount - cursor;
+      cursor += steps;
+      return [...Array.from({ length: steps }, () => "down"), "space"];
+    }),
+    "enter",
+  ];
+};
+
+const selections = [
+  {
+    name: "unreachable commits",
+    flags: { unreachable: true },
+    choices: [0],
+    summary: "Removing 1 unreachable commit folders",
+    outcome: "",
+    removed: ["gone/file-types"],
+  },
+  {
+    name: "off-mainline snapshots",
+    flags: { offMainline: true },
+    choices: [1],
+    summary: "Removing 1 off-mainline snapshot outputs",
+    outcome: "",
+    removed: ["side/file-types"],
+  },
+  {
+    name: "stale outputs and cache entries",
+    flags: { stale: true },
+    choices: [2],
+    summary: "Removing 3 stale collector outputs, 1 stale blob-cache entries",
+    outcome: " Pruned 1 empty commit folders.",
+    removed: [
+      "base/retired",
+      "merge/commit-meta",
+      "side/file-types",
+      "cache:directives",
+    ],
+  },
+  {
+    name: "whole collectors",
+    flags: { collectorNames: "commit-meta, retired," },
+    choices: [3, 5],
+    summary:
+      'Removing 3 outputs of collector "commit-meta", 1 outputs of collector "retired"',
+    outcome: " Pruned 1 empty commit folders.",
+    removed: [
+      "base/commit-meta",
+      "base/retired",
+      "merge/commit-meta",
+      "side/commit-meta",
+    ],
+  },
+  {
+    // The count leaves out the unreachable commit's output, yet it goes too.
+    name: "a collector with outputs under unreachable commits",
+    flags: { collectorNames: "file-types" },
+    choices: [4],
+    summary: 'Removing 2 outputs of collector "file-types"',
+    outcome: " Pruned 1 empty commit folders.",
+    removed: ["base/file-types", "gone/file-types", "side/file-types"],
+  },
+  {
+    name: "everything at once",
+    flags: {
+      unreachable: true,
+      offMainline: true,
+      stale: true,
+      collectorNames: "commit-meta,file-types,retired",
+    },
+    choices: [0, 1, 2, 3, 4, 5],
+    summary:
+      "Removing 1 unreachable commit folders, 1 off-mainline snapshot outputs, 3 stale collector outputs, 1 stale blob-cache entries, " +
+      '3 outputs of collector "commit-meta", 2 outputs of collector "file-types", 1 outputs of collector "retired"',
+    outcome: " Pruned 3 empty commit folders.",
+    removed: mixedCatalog,
+  },
+];
+
+it.effect.each(selections)(
+  "gc removes $name, picked by flags",
+  ({ flags, summary, outcome, removed }) =>
+    Effect.gen(function* () {
+      const dryRun = yield* runGcOnMixedCatalog({ ...flags, dryRun: true });
+      expect(dryRun.catalog).toEqual(mixedCatalog);
+      expect(dryRun.logLines).toEqual([`[dry-run] ${summary}.`]);
+
+      const run = yield* runGcOnMixedCatalog({ ...flags, yes: true });
+      expect(run.catalog).toEqual(mixedCatalogWithout(...removed));
+      expect(run.logLines).toEqual([`${summary}.${outcome} ${refreshHint}`]);
+      expect(run.prompts).toBe("");
+    }),
+);
+
+it.effect.each(selections)(
+  "gc removes $name, picked at the prompt",
+  ({ choices, summary, outcome, removed }) =>
+    Effect.gen(function* () {
+      const run = yield* runGcOnMixedCatalog({}, [
+        ...pickChoices(...choices),
+        "y",
+      ]);
+      expect(run.prompts).toContain(`${summary}?`);
+      expect(run.catalog).toEqual(mixedCatalogWithout(...removed));
+      expect(run.logLines).toEqual([`${summary}.${outcome} ${refreshHint}`]);
+    }),
+);
+
+it.effect("gc --dry-run still prompts for a choice, but removes nothing", () =>
+  Effect.gen(function* () {
+    const { catalog, logLines } = yield* runGcOnMixedCatalog(
+      { dryRun: true },
+      pickChoices(0),
+    );
+    expect(logLines).toEqual([
+      "[dry-run] Removing 1 unreachable commit folders.",
+    ]);
+    expect(catalog).toEqual(mixedCatalog);
+  }),
+);
+
+it.effect("gc offers what the catalog has, in a fixed order", () =>
+  Effect.gen(function* () {
+    const { catalog, logLines, prompts } = yield* runGcOnMixedCatalog({}, [
+      "enter",
+    ]);
+    expect(prompts).toContain("What should be removed from the catalog?");
+    const titles = [
+      "Data for 1 commits no longer reachable from HEAD",
+      "1 snapshot outputs taken off HEAD's first-parent chain (left out of the cube)",
+      "Stale 3 collector outputs and 1 blob-cache entries (old versions or removed collectors)",
+      'All 3 outputs of collector "commit-meta"',
+      'All 2 outputs of collector "file-types"',
+      'All 1 outputs of collector "retired"',
+    ];
+    const positions = titles.map((title) => prompts.indexOf(title));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual(
+      positions.toSorted((left, right) => left - right),
+    );
+    expect(logLines).toEqual(["Nothing selected — catalog left untouched."]);
+    expect(catalog).toEqual(mixedCatalog);
+  }),
+);
+
+it.effect("gc leaves the catalog alone unless the removal is confirmed", () =>
+  Effect.gen(function* () {
+    const { catalog, logLines } = yield* runGcOnMixedCatalog(
+      { unreachable: true, stale: true },
+      ["n"],
+    );
+    expect(logLines).toEqual(["Aborted — catalog left untouched."]);
+    expect(catalog).toEqual(mixedCatalog);
+  }),
+);
+
+it.effect.each([
+  { prompt: "choice", options: {} },
+  { prompt: "confirmation", options: { unreachable: true, stale: true } },
+])("gc leaves the catalog alone when quit at the $prompt", ({ options }) =>
+  Effect.gen(function* () {
+    // Input that ends without an answer quits the prompt, as Ctrl+C does.
+    const { quit, catalog, logLines } = yield* runGcOnMixedCatalog(options);
+    expect(quit).toBe(true);
+    expect(logLines).toEqual([]);
+    expect(catalog).toEqual(mixedCatalog);
+  }),
+);
+
+it.effect("gc says how much smaller the blob cache got", () => {
+  const { repoPath } = createMergeFixtureRepo();
+  return Effect.gen(function* () {
+    const { catalogPath } = yield* loadConfig(repoPath);
+    getBlobCache(catalogPath).setMany(
+      "retired-collector",
+      "000000000000",
+      new Map(
+        Array.from({ length: 2000 }, (_, index) => [
+          String(index).padStart(40, "0"),
+          "x".repeat(200),
+        ]),
+      ),
+    );
+    yield* runGc({ repoPath, stale: true, yes: true });
+    expect(yield* TestConsole.logLines).toEqual([
+      expect.stringMatching(
+        /^Removing 2000 stale blob-cache entries\. Blob cache shrank by \d+\.\d KB\. Run `repo-dive index` to refresh rollups\.$/,
+      ),
+    ]);
+  }).pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        rmSync(repoPath, { force: true, recursive: true });
+      }),
+    ),
+    Effect.provide([NodeServices.layer, TestConsole.layer]),
+  );
+});
+
+it.effect("gc removes nothing for collectors the catalog does not have", () =>
+  Effect.gen(function* () {
+    // The names become paths, so one that climbs out must not get that far.
+    const { catalog, logLines } = yield* runGcOnMixedCatalog({
+      collectorNames: "languages,..",
+      yes: true,
+    });
+    expect(logLines).toEqual([
+      'Collector "languages" has no outputs in the catalog.',
+      'Collector ".." has no outputs in the catalog.',
+      "Nothing to garbage-collect.",
+    ]);
+    expect(catalog).toEqual(mixedCatalog);
+  }),
+);
+
+it.effect("gc has nothing to offer on an empty catalog", () => {
+  const { repoPath } = createMergeFixtureRepo();
+  return Effect.gen(function* () {
+    yield* runGc({ repoPath });
+    yield* runGc({ repoPath, stale: true });
+    expect(yield* TestConsole.logLines).toEqual([
+      "Catalog is clean — nothing to garbage-collect.",
+      "Nothing to garbage-collect.",
+    ]);
+  }).pipe(
+    Effect.ensuring(
+      Effect.sync(() => {
+        rmSync(repoPath, { force: true, recursive: true });
+      }),
+    ),
+    Effect.provide([NodeServices.layer, TestConsole.layer]),
+  );
+});
 
 test("pruneBlobCacheNamespaces compacts the file it prunes", () => {
   const catalogPath = mkdtempSync(path.join(os.tmpdir(), "repo-dive-cache-"));
