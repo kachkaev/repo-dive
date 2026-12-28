@@ -15,10 +15,10 @@ Its primitives are `effect/ui/kit` components rather than Base UI ones: see [its
 
 ## What already exists
 
-- `@ui-primitive/`: `select` (Select/SelectTrigger/SelectValue/SelectContent/SelectItem), `checkbox`, `label`, `toggle-group` (ToggleGroup/ToggleGroupItem, with `toggleVariants` folded in), `scroll-area` (both scrollbars built in — never use raw `overflow-*-auto` for scrollable dashboard content), `tooltip` (Tooltip/TooltipTrigger/TooltipContent, no provider — each trigger sets its own `delay`).
+- `@ui-primitive/`: `select` (Select/SelectTrigger/SelectValue/SelectContent/SelectItem), `toggle-group` (ToggleGroup/ToggleGroupItem, with `toggleVariants` folded in), `scroll-area` (both scrollbars built in — never use raw `overflow-*-auto` for scrollable dashboard content), `tooltip` (Tooltip/TooltipTrigger/TooltipContent, no provider — each trigger sets its own `delay`).
 - [`shared/cn.ts`](../../../dashboard-react/src/app/shared/cn.ts): `cn` (tailwind-merge) and `PropsWithPlainClassName`.
-- [`primitives.tsx`](../../../dashboard-react/src/app/shared/primitives.tsx): `Section`, `StatTile`, `Swatch`, `Legend`, `DataTable`.
-- Charts: `time-stack-chart` (area/bar/line + `#`/`%` toggle), `diverging-bars`, `bar-list`, `activity-calendar`.
+- [`primitives.tsx`](../../../dashboard-react/src/app/shared/primitives.tsx): `Section`, `SectionSkeleton`, `StatTile`, `Swatch`, `Legend`, `DataTable`.
+- Charts: `time-stack-chart` (area/bar/line), `survival-timeline` (on `time-stack-chart`, with its controls), `diverging-bars`, `bar-list`, `contributor-bars`, `activity-calendar`.
 
 ## Semantic color tokens
 

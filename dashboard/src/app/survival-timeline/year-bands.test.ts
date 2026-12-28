@@ -69,9 +69,9 @@ test("shapeYearBands ranks groups by their latest total and folds the rest", () 
     { label: "Other", color: "var(--text-muted)" },
   ]);
   expect(chart.tooltipGroups?.map((group) => group.keys)).toEqual([
-    ["b2025", "b2026"],
-    ["a2025", "a2026"],
-    ["Other2025", "Other2026"],
+    ["b\u{1F}2025", "b\u{1F}2026"],
+    ["a\u{1F}2025", "a\u{1F}2026"],
+    ["Other\u{1F}2025", "Other\u{1F}2026"],
   ]);
   expect(chart.seriesKeys).toHaveLength(6);
   expect(chart.colors[0]).toBe(
@@ -79,8 +79,13 @@ test("shapeYearBands ranks groups by their latest total and folds the rest", () 
   );
   expect(chart.colors[1]).toBe("b-color-0");
   expect(chart.points.map((point) => point.values)).toEqual([
-    { a2025: 5, Other2025: 9 },
-    { a2025: 4, a2026: 6, b2026: 20, Other2025: 1 },
+    { "a\u{1F}2025": 5, "Other\u{1F}2025": 9 },
+    {
+      "a\u{1F}2025": 4,
+      "a\u{1F}2026": 6,
+      "b\u{1F}2026": 20,
+      "Other\u{1F}2025": 1,
+    },
   ]);
   expect(chart.separateGroups).toBe(true);
 });
