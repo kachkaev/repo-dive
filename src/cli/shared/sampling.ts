@@ -1,6 +1,6 @@
 import { Result, Schema } from "effect";
 
-import type { CommitMeta } from "./scan.ts";
+import type { CommitMeta } from "./git-history.ts";
 
 export type SamplingPolicy =
   "all" | "weekly" | "monthly" | "quarterly" | { readonly everyNth: number };

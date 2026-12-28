@@ -16,8 +16,8 @@ import {
   describesTreeState,
 } from "../shared/collectors.ts";
 import { loadConfig } from "../shared/config.ts";
-import { runGit } from "../shared/git.ts";
-import { listMainlineShas, resolveRepoRoot } from "../shared/scan.ts";
+import { resolveRepoRoot, runGit } from "../shared/git.ts";
+import { listMainlineShas } from "../shared/lineages.ts";
 
 const readdirIfExists = Effect.fnUntraced(function* (dirPath: string) {
   const fs = yield* FileSystem.FileSystem;

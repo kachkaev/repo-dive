@@ -6,8 +6,8 @@ import type { ChildProcessSpawner } from "effect/process";
 
 import { causeMessage } from "./cause-message.ts";
 import { loadConfig } from "./config.ts";
+import { resolveRepoRoot } from "./git.ts";
 import { pathExists } from "./path-exists.ts";
-import { resolveRepoRoot } from "./scan.ts";
 
 /**
  * Failure of a metrics-cube query. It crosses the MCP serialization boundary

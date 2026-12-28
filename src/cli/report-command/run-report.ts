@@ -11,8 +11,8 @@ import {
   resolveAssetsDir,
 } from "../shared/dashboard-server.ts";
 import type { DashboardUi } from "../shared/dashboard-ui-flag.ts";
+import { resolveRepoRoot } from "../shared/git.ts";
 import { pathExists } from "../shared/path-exists.ts";
-import { resolveRepoRoot } from "../shared/scan.ts";
 
 /**
  * Builds a single self-contained report.html: the dashboard bundle with CSS,
