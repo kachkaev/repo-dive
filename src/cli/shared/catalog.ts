@@ -136,11 +136,6 @@ const readJsonIfIntact = (filePath: string) =>
     ),
   );
 
-const cacheKeyOf = (sidecar: unknown): unknown =>
-  typeof sidecar === "object" && sidecar !== null && "cacheKey" in sidecar
-    ? sidecar.cacheKey
-    : undefined;
-
 const formatVersionOf = (manifest: unknown): unknown =>
   typeof manifest === "object" &&
   manifest !== null &&
@@ -222,24 +217,36 @@ export const openCatalog = Effect.fn("openCatalog")(function* ({
 const collectorDir = (catalog: Catalog, sha: string, collectorName: string) =>
   path.join(catalog.rootPath, "commits", sha, collectorName);
 
+const sidecarPath = (catalog: Catalog, sha: string, collectorName: string) =>
+  path.join(collectorDir(catalog, sha, collectorName), "collector.json");
+
 /**
- * Reads the cache fingerprint recorded in a collector's sidecar, if any. A
- * truncated sidecar has none, so the commit is collected afresh.
+ * Reads a collector's sidecar. A missing or truncated one reads as empty, so it
+ * matches no fingerprint and the commit is collected afresh. Its fields are
+ * those of {@link CollectorSidecar}, unchecked.
  */
+const readSidecar = (
+  catalog: Catalog,
+  sha: string,
+  collectorName: string,
+): Effect.Effect<
+  { readonly [Key in keyof CollectorSidecar]?: unknown },
+  Error,
+  FileSystem.FileSystem
+> =>
+  readJsonIfIntact(sidecarPath(catalog, sha, collectorName)).pipe(
+    Effect.map((sidecar) => (Predicate.isObject(sidecar) ? sidecar : {})),
+  );
+
+/** Reads the cache fingerprint recorded in a collector's sidecar, if any. */
 export const readCollectorCacheKey = (
   catalog: Catalog,
   sha: string,
   collectorName: string,
 ): Effect.Effect<unknown, Error, FileSystem.FileSystem> =>
-  readJsonIfIntact(
-    path.join(collectorDir(catalog, sha, collectorName), "collector.json"),
-  ).pipe(Effect.map(cacheKeyOf));
-
-const sidecarPath = (catalog: Catalog, sha: string, collectorName: string) =>
-  path.join(collectorDir(catalog, sha, collectorName), "collector.json");
-
-const sourceFilesStampOf = (sidecar: unknown): unknown =>
-  Predicate.isObject(sidecar) ? sidecar["sourceFiles"] : undefined;
+  readSidecar(catalog, sha, collectorName).pipe(
+    Effect.map((sidecar) => sidecar.cacheKey),
+  );
 
 /**
  * A (commit, collector) pair is done when a sidecar recording the current cache
@@ -256,15 +263,15 @@ export const isCollected = (
   cacheKey: string,
   sourceRulesKey: string | undefined,
 ): Effect.Effect<boolean, Error, FileSystem.FileSystem> =>
-  readJsonIfIntact(sidecarPath(catalog, sha, collector.name)).pipe(
+  readSidecar(catalog, sha, collector.name).pipe(
     Effect.map((sidecar) => {
-      if (cacheKeyOf(sidecar) !== cacheKey) {
+      if (sidecar.cacheKey !== cacheKey) {
         return false;
       }
       if (sourceRulesKey === undefined || !collector.scansSourceFiles) {
         return true;
       }
-      const stamp = sourceFilesStampOf(sidecar);
+      const stamp = sidecar.sourceFiles;
       return Predicate.isObject(stamp) && stamp["rulesKey"] === sourceRulesKey;
     }),
   );
@@ -279,10 +286,10 @@ export const readSourceFilesPathsKey = (
   collector: Collector,
   cacheKey: string,
 ): Effect.Effect<unknown, Error, FileSystem.FileSystem> =>
-  readJsonIfIntact(sidecarPath(catalog, sha, collector.name)).pipe(
+  readSidecar(catalog, sha, collector.name).pipe(
     Effect.map((sidecar) => {
-      const stamp = sourceFilesStampOf(sidecar);
-      return cacheKeyOf(sidecar) === cacheKey && Predicate.isObject(stamp)
+      const stamp = sidecar.sourceFiles;
+      return sidecar.cacheKey === cacheKey && Predicate.isObject(stamp)
         ? stamp["pathsKey"]
         : undefined;
     }),
@@ -297,17 +304,15 @@ export const confirmSourceRules = (
   sha: string,
   collector: Collector,
   sourceFiles: SourceFilesStamp,
-): Effect.Effect<void, Error, FileSystem.FileSystem> => {
-  const filePath = sidecarPath(catalog, sha, collector.name);
-  return readJsonIfIntact(filePath).pipe(
+): Effect.Effect<void, Error, FileSystem.FileSystem> =>
+  readSidecar(catalog, sha, collector.name).pipe(
     Effect.flatMap((sidecar) =>
-      writeJson(filePath, {
-        ...(Predicate.isObject(sidecar) && sidecar),
+      writeJson(sidecarPath(catalog, sha, collector.name), {
+        ...sidecar,
         sourceFiles,
       }),
     ),
   );
-};
 
 export const writeCollectorOutput = Effect.fn("writeCollectorOutput")(
   function* ({
@@ -333,7 +338,7 @@ export const writeCollectorOutput = Effect.fn("writeCollectorOutput")(
     // Unindented: indenting would inflate path-keyed survival rows several times.
     yield* writeText(path.join(dir, "output.json"), JSON.stringify(output));
     const now = yield* DateTime.now;
-    yield* writeJson(path.join(dir, "collector.json"), {
+    yield* writeJson(sidecarPath(catalog, sha, collector.name), {
       collector: collector.name,
       version: collector.version,
       cacheKey,

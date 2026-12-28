@@ -1,6 +1,6 @@
 import { Argument, Command, Flag } from "effect/cli";
 
-import { runQuery } from "./shared/query.ts";
+import { runQuery } from "./query-command/run-query.ts";
 
 export const queryCommand = Command.make("query", {
   repoPath: Flag.String("repo").pipe(
