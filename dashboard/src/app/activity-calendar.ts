@@ -3,13 +3,10 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Tooltip as TooltipPrimitive } from "effect/ui/kit";
 
-import {
-  calendarOf,
-  levelOpacities,
-  noDataReason,
-  summarize,
-} from "./activity-calendar/calendar-layout.ts";
+import { calendarOf } from "./activity-calendar/calendar-layout.ts";
 import { CalendarStrip } from "./activity-calendar/calendar-strip.ts";
+import { noDataReason, summarize } from "./activity-calendar/captions.ts";
+import { levelOpacities } from "./activity-calendar/intensity-levels.ts";
 import { ScrollArea } from "./shared/@ui-primitive/scroll-area.ts";
 import { TooltipContent } from "./shared/@ui-primitive/tooltip.ts";
 import { cn } from "./shared/cn.ts";

@@ -2,21 +2,22 @@ import type { Html } from "effect/ui/html";
 
 import { kindColors } from "../shared/contributor-kinds.ts";
 import { monthShortNames } from "../shared/format.ts";
+import { roundPartPx, stackPartsOf } from "./cell-stack.ts";
 import {
-  binSize,
   type CalendarKindFilter,
-  cellSize,
-  dayLabels,
   type DayTotal,
   filterValueOf,
-  levelOpacities,
+} from "./day-totals.ts";
+import { levelOpacities } from "./intensity-levels.ts";
+import {
+  binSize,
+  cellSize,
+  dayLabels,
   marginLeft,
   marginTop,
-  roundPartPx,
-  stackPartsOf,
   type StripLayout,
   type WeekStart,
-} from "./calendar-layout.ts";
+} from "./strip-layout.ts";
 
 /**
  * One cell: a miniature stacked bar. Kind segments (full color) stack
