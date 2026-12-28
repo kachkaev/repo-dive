@@ -1,294 +1,32 @@
-import { createHash } from "node:crypto";
-
 import {
   Clock,
   Console,
-  Duration,
   Effect,
   type FileSystem,
   Ref,
-  Schema,
   type Scope,
 } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { closeBlobCache } from "./blob-cache.ts";
-import {
-  type Catalog,
-  confirmSourceRules,
-  isCollected,
-  openCatalog,
-  readSourceFilesPathsKey,
-  type SourceFilesStamp,
-  writeCollectorOutput,
-} from "./catalog.ts";
-import { causeMessage } from "./cause-message.ts";
+import { openCatalog } from "./catalog.ts";
 import {
   type Collector,
   collectorCacheKey,
   resolveCollectors,
 } from "./collectors.ts";
-import { commitsToCover } from "./commits-to-cover.ts";
 import { loadConfig } from "./config.ts";
-import type { FilePurposes } from "./file-purposes.ts";
-import { listTreeBlobs, resolveRepoRoot, type TreeBlob } from "./git.ts";
+import { resolveRepoRoot } from "./git.ts";
 import { listCommits, summarizeCommits } from "./git-history.ts";
 import { warnAboutIgnoreFiles } from "./ignore-files.ts";
 import { listLineages } from "./lineages.ts";
-import {
-  parseSamplingPolicy,
-  samplingLabel,
-  type SamplingPolicy,
-} from "./sampling.ts";
-import { type ScanProgress, withScanProgress } from "./scan/scan-progress.ts";
-import { withTemporaryWorktree } from "./scan/with-temporary-worktree.ts";
-
-class CollectorRunError extends Schema.TaggedError<CollectorRunError>()(
-  "CollectorRunError",
-  {
-    collectorName: Schema.String,
-    sha: Schema.String,
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return `Collector ${this.collectorName} failed on ${this.sha.slice(0, 10)}: ${causeMessage(this.cause)}`;
-  }
-}
-
-/**
- * A scan's remaining time at the precision an estimate deserves: seconds only
- * while under a minute, whole minutes from then on (`~1m`, not `~1m 52s`).
- */
-export const formatTimeLeft = (seconds: number): string =>
-  seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m`;
-
-type ListTree = () => Effect.Effect<
-  readonly TreeBlob[],
-  Error,
-  ChildProcessSpawner.ChildProcessSpawner
->;
-
-/** Hashes a commit's source files, in the order of its tree listing. */
-const sourceFilesPathsKey = (
-  listTree: ListTree,
-  filePurposes: FilePurposes,
-): Effect.Effect<string, Error, ChildProcessSpawner.ChildProcessSpawner> =>
-  listTree().pipe(
-    Effect.map((blobs) => {
-      const hash = createHash("sha256");
-      for (const { filePath } of blobs) {
-        if (filePurposes.classify(filePath).source) {
-          hash.update(filePath).update("\0");
-        }
-      }
-      return hash.digest("hex").slice(0, 12);
-    }),
-  );
-
-const runCollector = ({
-  catalog,
-  sha,
-  collector,
-  cacheKey,
-  filePurposes,
-  sourceFiles,
-  listTree,
-  worktreePath,
-}: {
-  readonly catalog: Catalog;
-  readonly sha: string;
-  readonly collector: Collector;
-  readonly cacheKey: string;
-  readonly filePurposes: FilePurposes;
-  readonly sourceFiles: SourceFilesStamp | undefined;
-  readonly listTree: ListTree;
-  readonly worktreePath?: string | undefined;
-}): Effect.Effect<
-  void,
-  CollectorRunError | Error,
-  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
-> =>
-  collector
-    .collect({
-      repoRoot: catalog.repoRoot,
-      catalogPath: catalog.rootPath,
-      sha,
-      cacheKey,
-      isSourceFile: (filePath) => filePurposes.classify(filePath).source,
-      listTree,
-      worktreePath,
-    })
-    .pipe(
-      Effect.mapError(
-        (cause) =>
-          new CollectorRunError({ collectorName: collector.name, sha, cause }),
-      ),
-      Effect.timed,
-      Effect.flatMap(([duration, output]) =>
-        writeCollectorOutput({
-          catalog,
-          sha,
-          collector,
-          cacheKey,
-          sourceFiles: collector.scansSourceFiles ? sourceFiles : undefined,
-          output,
-          durationMs: Math.round(Duration.toMillis(duration)),
-        }),
-      ),
-    );
-
-type CommitOutcome = {
-  readonly run: number;
-  readonly skipped: number;
-  /** Failed runs are recorded here instead of aborting the whole scan. */
-  readonly failures: readonly string[];
-};
-
-const collectCommit = Effect.fn("collectCommit")(function* ({
-  catalog,
-  sha,
-  collectors,
-  cacheKeyOf,
-  filePurposes,
-  force,
-  track,
-}: {
-  readonly catalog: Catalog;
-  readonly sha: string;
-  readonly collectors: readonly Collector[];
-  readonly cacheKeyOf: (collector: Collector) => string;
-  readonly filePurposes: FilePurposes;
-  readonly force: boolean;
-  readonly track: ScanProgress["track"];
-}): Effect.fn.Return<
-  CommitOutcome,
-  Error,
-  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
-> {
-  const pending: Collector[] = [];
-  let skipped = 0;
-  const rulesKey = filePurposes.rulesKey;
-
-  const failures: string[] = [];
-
-  // Listed at most once per commit, and only when something is left to do: an
-  // up-to-date catalog stays a matter of reading sidecars.
-  const cachedTree = yield* Effect.cached(listTreeBlobs(catalog.repoRoot, sha));
-  const listTree: ListTree = () => cachedTree;
-  let sourceFiles: SourceFilesStamp | undefined;
-
-  for (const collector of collectors) {
-    const cacheKey = cacheKeyOf(collector);
-    if (
-      !force &&
-      (yield* isCollected(catalog, sha, collector, cacheKey, rulesKey))
-    ) {
-      skipped += 1;
-      continue;
-    }
-    if (collector.scansSourceFiles) {
-      if (sourceFiles === undefined) {
-        const pathsKey = yield* sourceFilesPathsKey(
-          listTree,
-          filePurposes,
-        ).pipe(
-          Effect.catch((error) => {
-            failures.push(`Tree of ${sha.slice(0, 10)}: ${error.message}`);
-            return Effect.succeed(undefined);
-          }),
-        );
-        if (pathsKey === undefined) {
-          continue;
-        }
-        sourceFiles = { rulesKey, pathsKey };
-      }
-      // New rules that pick the very same source files leave the output valid.
-      if (
-        !force &&
-        (yield* readSourceFilesPathsKey(catalog, sha, collector, cacheKey)) ===
-          sourceFiles.pathsKey
-      ) {
-        yield* confirmSourceRules(catalog, sha, collector, sourceFiles);
-        skipped += 1;
-        continue;
-      }
-    }
-    pending.push(collector);
-  }
-
-  const direct = pending.filter(
-    (collector) => collector.strategy !== "worktree",
-  );
-  const needingWorktree = pending.filter(
-    (collector) => collector.strategy === "worktree",
-  );
-  const labelOf = (collector: Collector): string =>
-    `${collector.name} on ${sha.slice(0, 10)}`;
-
-  let run = 0;
-  for (const collector of direct) {
-    const failure = yield* track(
-      labelOf(collector),
-      runCollector({
-        catalog,
-        sha,
-        collector,
-        cacheKey: cacheKeyOf(collector),
-        filePurposes,
-        sourceFiles,
-        listTree,
-      }),
-    ).pipe(
-      Effect.as(undefined),
-      Effect.catch((error) => Effect.succeed(error.message)),
-    );
-    if (failure === undefined) {
-      run += 1;
-    } else {
-      failures.push(failure);
-    }
-  }
-
-  if (needingWorktree.length > 0) {
-    const worktreeFailures = yield* withTemporaryWorktree(
-      catalog.repoRoot,
-      sha,
-      (worktreePath) =>
-        Effect.forEach(needingWorktree, (collector) =>
-          track(
-            labelOf(collector),
-            runCollector({
-              catalog,
-              sha,
-              collector,
-              cacheKey: cacheKeyOf(collector),
-              filePurposes,
-              sourceFiles,
-              listTree,
-              worktreePath,
-            }),
-          ).pipe(
-            Effect.as(undefined),
-            Effect.catch((error) => Effect.succeed(error.message)),
-          ),
-        ),
-    ).pipe(
-      Effect.catch((error) =>
-        Effect.succeed([`Worktree for ${sha.slice(0, 10)}: ${error.message}`]),
-      ),
-    );
-    for (const failure of worktreeFailures) {
-      if (failure === undefined) {
-        run += 1;
-      } else {
-        failures.push(failure);
-      }
-    }
-  }
-
-  return { run, skipped, failures };
-});
+import { parseSamplingPolicy, type SamplingPolicy } from "./sampling.ts";
+import { collectBatch } from "./scan/collect-batch.ts";
+import { collectCommit } from "./scan/collect-commit.ts";
+import { describePlan, planCollection } from "./scan/plan-collection.ts";
+import { formatPace, withScanProgress } from "./scan/scan-progress.ts";
+import type { ScanContext } from "./scan/shared/scan-context.ts";
+import { sumTallies } from "./scan/shared/scan-tally.ts";
 
 export const runScan = Effect.fn("runScan")(function* ({
   repoPath,
@@ -349,80 +87,27 @@ export const runScan = Effect.fn("runScan")(function* ({
 
   const lineages = yield* listLineages(repoRoot);
 
+  const context: ScanContext = {
+    catalog,
+    cacheKeyOf,
+    filePurposes: config.filePurposes,
+    force,
+  };
   const plans = yield* Effect.forEach(collectors, (collector) =>
-    Effect.gen(function* () {
-      const policy = sampleOverride ?? collector.defaultSampling;
-      const cover = (coverPolicy: SamplingPolicy) =>
-        commitsToCover({
-          collector,
-          lineages,
-          commits: selected,
-          policy: coverPolicy,
-        });
-      const planned = cover(policy);
-      if (
-        force ||
-        sampleOverride !== undefined ||
-        policy === "all" ||
-        !collector.scansSourceFiles
-      ) {
-        return { collector, policy, planned, shas: planned };
-      }
-      // Sampling moves on as the history grows, yet `index` reads every output
-      // there is: the mid-month HEAD of an earlier scan, say. Once the file
-      // purpose rules change, those would keep answering for the old rules, so
-      // they get checked as well. A scan asked to do something narrower leaves
-      // them for the next plain one.
-      const cacheKey = cacheKeyOf(collector);
-      const rulesKey = config.filePurposes.rulesKey;
-      const outdated = yield* Effect.forEach(
-        [...cover("all")].filter((sha) => !planned.has(sha)),
-        (sha) =>
-          Effect.all({
-            current: isCollected(catalog, sha, collector, cacheKey, rulesKey),
-            pathsKey: readSourceFilesPathsKey(
-              catalog,
-              sha,
-              collector,
-              cacheKey,
-            ),
-          }).pipe(
-            Effect.map(({ current, pathsKey }) =>
-              !current && pathsKey !== undefined ? [sha] : [],
-            ),
-          ),
-        { concurrency: 16 },
-      );
-      return {
-        collector,
-        policy,
-        planned,
-        shas: new Set([...planned, ...outdated.flat()]),
-      };
+    planCollection({
+      context,
+      collector,
+      lineages,
+      commits: selected,
+      sampleOverride,
     }),
   );
-
   yield* Console.log(
-    `Plan: ${plans
-      .map(
-        (plan) =>
-          `${plan.collector.name} → ${plan.planned.size} commits (${samplingLabel(plan.policy)})` +
-          (plan.shas.size > plan.planned.size
-            ? ` + ${plan.shas.size - plan.planned.size} earlier samples to check against edited file purpose rules`
-            : ""),
-      )
-      .join(", ")}`,
+    `Plan: ${plans.map((plan) => describePlan(plan)).join(", ")}`,
   );
 
-  let totalRun = 0;
-  let totalSkipped = 0;
-  const failures: string[] = [];
-
-  // Batch phase: collectors that can cover many commits per subprocess do so
-  // up front; whatever they produced is excluded from the per-commit phase.
-  const batchDone = new Map<string, ReadonlySet<string>>();
   const processedRef = yield* Ref.make(0);
-  const outcomes = yield* withScanProgress(
+  const tallies = yield* withScanProgress(
     Ref.get(processedRef).pipe(
       Effect.map(
         (processed) => `Scanned ${processed}/${selected.length} commits`,
@@ -430,144 +115,61 @@ export const runScan = Effect.fn("runScan")(function* ({
     ),
     (progress) =>
       Effect.gen(function* () {
-        for (const plan of plans) {
-          const { collector } = plan;
-          const { collectBatch } = collector;
-          if (!collectBatch) {
-            continue;
-          }
-          yield* progress.track(
-            `${collector.name} on ${plan.shas.size} commits`,
-            Effect.gen(function* () {
-              const pending = new Set<string>();
-              for (const sha of plan.shas) {
-                if (
-                  force ||
-                  !(yield* isCollected(
-                    catalog,
-                    sha,
-                    collector,
-                    cacheKeyOf(collector),
-                    config.filePurposes.rulesKey,
-                  ))
-                ) {
-                  pending.add(sha);
-                }
-              }
-              totalSkipped += plan.shas.size - pending.size;
-              if (pending.size === 0) {
-                batchDone.set(collector.name, plan.shas);
-                return;
-              }
-
-              const [batchDuration, outputs] = yield* collectBatch({
-                repoRoot,
-                shas: pending,
-              }).pipe(
-                Effect.catch((error) => {
-                  failures.push(`Batch ${collector.name}: ${error.message}`);
-                  return Effect.succeed(new Map<string, unknown>());
-                }),
-                Effect.timed,
-              );
-              const durationMs = Math.max(
-                1,
-                Math.round(
-                  Duration.toMillis(batchDuration) / Math.max(1, outputs.size),
-                ),
-              );
-
-              const written = new Set(
-                yield* Effect.forEach(
-                  outputs.entries().toArray(),
-                  ([sha, output]) =>
-                    writeCollectorOutput({
-                      catalog,
-                      sha,
-                      collector,
-                      cacheKey: cacheKeyOf(collector),
-                      output,
-                      durationMs,
-                    }).pipe(Effect.as(sha)),
-                  { concurrency: 16 },
-                ),
-              );
-              totalRun += written.size;
-
-              const done = new Set(plan.shas);
-              for (const sha of pending) {
-                if (!written.has(sha)) {
-                  done.delete(sha); // fall back to per-commit collect()
-                }
-              }
-              batchDone.set(collector.name, done);
-              if (written.size > 0) {
-                yield* progress.log(
-                  `Batched ${collector.name}: ${written.size} commits in one pass.`,
-                );
-              }
-            }),
-          );
-        }
+        // Collectors that can cover many commits per subprocess do so up
+        // front, which leaves the rest to go through commit by commit.
+        const batches = yield* Effect.forEach(plans, (plan) =>
+          progress
+            .track(
+              `${plan.collector.name} on ${plan.shas.size} commits`,
+              collectBatch({ context, plan, progress }),
+            )
+            .pipe(
+              Effect.map((outcome) => ({
+                ...outcome,
+                collector: plan.collector,
+              })),
+            ),
+        );
 
         const startedAt = yield* Clock.currentTimeMillis;
-
-        const formatEta = (processed: number, now: number): string => {
-          const elapsedSeconds = (now - startedAt) / 1000;
-          const rate = processed / Math.max(1, elapsedSeconds);
-          const remainingSeconds = Math.round(
-            (selected.length - processed) / Math.max(0.01, rate),
+        const reportProcessedCommit = Effect.gen(function* () {
+          const processed = yield* Ref.updateAndGet(
+            processedRef,
+            (count) => count + 1,
           );
-          return `${Math.round(rate)}/s, ~${formatTimeLeft(remainingSeconds)} left`;
-        };
+          if (processed === selected.length) {
+            yield* progress.log(
+              `Scanned ${processed}/${selected.length} commits.`,
+            );
+          } else if (processed % 250 === 0) {
+            const pace = formatPace({
+              processed,
+              total: selected.length,
+              elapsedMs: (yield* Clock.currentTimeMillis) - startedAt,
+            });
+            yield* progress.log(
+              `Scanned ${processed}/${selected.length} commits (${pace})…`,
+            );
+          }
+        });
 
-        return yield* Effect.forEach(
+        const commitTallies = yield* Effect.forEach(
           selected,
-          (commit) =>
+          ({ hash: sha }) =>
             collectCommit({
-              catalog,
-              sha: commit.hash,
-              collectors: plans
-                .filter(
-                  (plan) =>
-                    plan.shas.has(commit.hash) &&
-                    !batchDone.get(plan.collector.name)?.has(commit.hash),
-                )
-                .map((plan) => plan.collector),
-              cacheKeyOf,
-              filePurposes: config.filePurposes,
-              force,
+              context,
+              sha,
+              collectors: batches
+                .filter(({ remaining }) => remaining.has(sha))
+                .map(({ collector }) => collector),
               track: progress.track,
-            }).pipe(
-              Effect.tap(() =>
-                Effect.gen(function* () {
-                  const processed = yield* Ref.updateAndGet(
-                    processedRef,
-                    (count) => count + 1,
-                  );
-                  if (processed === selected.length) {
-                    yield* progress.log(
-                      `Scanned ${processed}/${selected.length} commits.`,
-                    );
-                  } else if (processed % 250 === 0) {
-                    const now = yield* Clock.currentTimeMillis;
-                    yield* progress.log(
-                      `Scanned ${processed}/${selected.length} commits (${formatEta(processed, now)})…`,
-                    );
-                  }
-                }),
-              ),
-            ),
+            }).pipe(Effect.tap(() => reportProcessedCommit)),
           { concurrency: 4 },
         );
+        return [...batches, ...commitTallies];
       }),
   );
-
-  for (const outcome of outcomes) {
-    totalRun += outcome.run;
-    totalSkipped += outcome.skipped;
-    failures.push(...outcome.failures);
-  }
+  const { run, skipped, failures } = sumTallies(tallies);
 
   yield* Console.log(
     [
@@ -575,7 +177,7 @@ export const runScan = Effect.fn("runScan")(function* ({
       `Commits: ${summary.commitCount} (${summary.authorCount} authors, ${
         summary.firstCommitDate ?? "n/a"
       } — ${summary.lastCommitDate ?? "n/a"})`,
-      `Collector runs: ${totalRun} new, ${totalSkipped} already collected` +
+      `Collector runs: ${run} new, ${skipped} already collected` +
         (failures.length > 0 ? `, ${failures.length} failed` : ""),
       `Catalog: ${catalog.rootPath}`,
     ].join("\n"),

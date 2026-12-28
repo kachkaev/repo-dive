@@ -3,19 +3,11 @@ import os from "node:os";
 import path from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
-import { expect, it, test } from "@effect/vitest";
+import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { git } from "./git-repo-fixture.ts";
-import { formatTimeLeft, runScan } from "./scan.ts";
-
-test("formatTimeLeft drops the seconds once a minute or more is left", () => {
-  expect(formatTimeLeft(0)).toBe("0s");
-  expect(formatTimeLeft(59)).toBe("59s");
-  expect(formatTimeLeft(60)).toBe("1m");
-  expect(formatTimeLeft(112)).toBe("1m");
-  expect(formatTimeLeft(88_755)).toBe("1479m");
-});
+import { runScan } from "./scan.ts";
 
 // SQLite keeps `-wal` and `-shm` files beside a database until the last
 // connection closes, and a process that ends through `process.exit` (as
