@@ -46,7 +46,8 @@ const spanOf = (
 
 /**
  * Everything `dashboard.json` holds. Each dashboard declares the shape it reads
- * in its own `src/data.ts`.
+ * in its own `src/data.ts`, and `build-dashboard-data.contract.test.ts` fails
+ * `pnpm lint:tsc` when the two part ways.
  */
 export const buildDashboardData = ({
   repoRoot,
