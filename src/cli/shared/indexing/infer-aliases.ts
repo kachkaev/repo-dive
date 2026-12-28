@@ -1,4 +1,5 @@
-import { prettifyAuthorEmail, type ResolvedConfig } from "../config.ts";
+import type { ResolvedConfig } from "../config.ts";
+import { prettifyAuthorEmail } from "../contributor-identity.ts";
 
 type ResolveContributor = ResolvedConfig["resolveContributor"];
 
