@@ -9,9 +9,9 @@ import { kindColors } from "./contributor-kinds.tsx";
 import { otherColor } from "./stacked-series.ts";
 
 /**
- * Survival series that indexing folds non-human contributors into (must match
- * `kindGroupLabels` in src/cli/shared/indexing.ts), colored with the reserved
- * kind colors instead of palette slots.
+ * Survival series that indexing folds non-human contributors into, colored with
+ * the reserved kind colors instead of palette slots. Must match
+ * `kindGroupLabels` in the CLI's `indexing/build-dashboard-data/contributor-names.ts`.
  */
 const kindGroupSeriesColors: Record<string, string> = {
   Bots: kindColors.bot,

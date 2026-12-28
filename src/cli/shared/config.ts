@@ -19,7 +19,6 @@ export {
   resolveConfig,
   type ResolvedConfig,
 } from "./config/resolve-config.ts";
-export { normalizeContributorName } from "./contributor-identity.ts";
 
 /**
  * Default port for the dashboard server. 2141 spells "DIVE" in Scrabble tile

@@ -3,6 +3,7 @@ import type { ChildProcessSpawner } from "effect/process";
 
 import type { Fact } from "../collectors.ts";
 import { type CommandError, runGit } from "../git.ts";
+import type { CommitFacts } from "./commit-facts.ts";
 import { parseIdentity } from "./parse-identity.ts";
 
 class CheckMailmapOutputError extends Schema.TaggedError<CheckMailmapOutputError>()(
@@ -149,4 +150,33 @@ export const readMailmap = Effect.fn("readMailmap")(function* (
     }
     return fact;
   };
+});
+
+/**
+ * The commits with the identities in their facts brought up to date. Facts
+ * keep identities as they were collected; they go through the current
+ * `.mailmap` here, the way `listCommits` reads commit authors through it.
+ */
+export const remapIdentities = Effect.fn("remapIdentities")(function* (
+  repoRoot: string,
+  commits: readonly CommitFacts[],
+) {
+  const remapFact = yield* readMailmap(
+    repoRoot,
+    commits
+      .values()
+      .flatMap(({ factsByCollector }) =>
+        factsByCollector.values().flatMap((facts) => facts.values()),
+      ),
+  );
+  return remapFact === undefined
+    ? commits
+    : commits.map((commit): CommitFacts => ({
+        ...commit,
+        factsByCollector: new Map(
+          commit.factsByCollector
+            .entries()
+            .map(([collector, facts]) => [collector, facts.map(remapFact)]),
+        ),
+      }));
 });

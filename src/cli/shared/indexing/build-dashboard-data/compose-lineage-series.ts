@@ -1,3 +1,5 @@
+import type { CommitFacts } from "../commit-facts.ts";
+
 /**
  * Sums parallel lineages' snapshot rows into one timeline.
  *
@@ -89,3 +91,33 @@ export const composeLineageSeries = <Row extends ComposableRow>(
     return composed as Row;
   });
 };
+
+/**
+ * Rows of one tree-state series: eligible snapshots tagged with their
+ * lineage, summed across the lineages alive at each instant. For a repo
+ * with a single lineage (no founding graft) this is exactly a plain
+ * filter-and-map. Each row is what `valuesOf` measures at a commit, placed at
+ * the date the commit landed (see {@link CommitFacts.committedAt}).
+ */
+export const composeSnapshotSeries = <Values extends object>(
+  commits: readonly CommitFacts[], // oldest first
+  eligible: (commit: CommitFacts) => boolean,
+  valuesOf: (commit: CommitFacts) => Values,
+): Array<{ sha: string; date: string } & Values> =>
+  composeLineageSeries(
+    commits.flatMap((commit) =>
+      commit.lineage === undefined || !eligible(commit)
+        ? []
+        : [
+            {
+              row: {
+                sha: commit.sha.slice(0, 10),
+                date: commit.committedAt,
+                ...valuesOf(commit),
+              },
+              lineage: commit.lineage.index,
+              lineageEndsAtMs: commit.lineage.endsAtMs,
+            },
+          ],
+    ),
+  );

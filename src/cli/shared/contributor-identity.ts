@@ -82,8 +82,8 @@ export type ResolvedContributor = {
   /**
    * What to call this contributor when no name has been observed for them:
    * `displayName` if set, else the canonical email's username. Charts prefer
-   * the name spelled on the person's commits (see `nameOf` in indexing.ts) and
-   * only fall back here — for someone git blame credits lines to whose commits
+   * the name spelled on the person's commits (see `contributor-names.ts`)
+   * and only fall back here — for someone git blame credits lines to whose commits
    * were never sampled, say.
    */
   readonly label: string;
