@@ -207,6 +207,7 @@ The same stdio server works with any MCP client — point yours at `npx repo-div
 ## Development
 
 The project is written in TypeScript with [Effect](https://effect.website) v4 and its built-in CLI toolkit (`effect/cli`).
+[AGENTS.md](AGENTS.md) maps the code and lists the steps of common changes.
 
 ```sh
 pnpm install
